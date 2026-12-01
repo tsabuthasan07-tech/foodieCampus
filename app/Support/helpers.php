@@ -175,27 +175,43 @@ if (! function_exists('category_icon')) {
         $key = mb_strtolower(trim($categoryName));
 
         $svg = match (true) {
+            // Semua -> grid 4 kotak
             $key === 'semua' || $key === 'all' =>
                 '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
 
-            str_contains($key, 'mie') || str_contains($key, 'bakso') || str_contains($key, 'kuah') || str_contains($key, 'soto') || str_contains($key, 'ramen') || str_contains($key, 'seblak') || str_contains($key, 'sup') =>
+            // Dessert -> potongan kue (cake slice); dicek sebelum Minuman agar "dessert" tidak bentrok dengan "es"
+            str_contains($key, 'dessert') || str_contains($key, 'kue') || str_contains($key, 'roti') || str_contains($key, 'manis') || str_contains($key, 'cake') || str_contains($key, 'pastry') || str_contains($key, 'donat') || str_contains($key, 'puding') =>
+                '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="2"/><path d="M7.2 7.9 3 11v9c0 .6.4 1 1 1h16c.6 0 1-.4 1-1v-9c0-2-3-6-7-8l-3.6 2.6"/><path d="M16 13H3"/><path d="M16 17H3"/></svg>',
+
+            // Mie & Berkuah -> mangkuk hangat (bowl/soup)
+            str_contains($key, 'mie') || str_contains($key, 'kuah') || str_contains($key, 'bakso') || str_contains($key, 'soto') || str_contains($key, 'ramen') || str_contains($key, 'seblak') || str_contains($key, 'sup') =>
                 '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16a8 8 0 0 1-16 0Z"/><path d="M7 20h10"/><path d="M9 7V5M12 6V4M15 7V5"/></svg>',
 
-            str_contains($key, 'minum') || str_contains($key, 'kopi') || str_contains($key, 'es') || str_contains($key, 'teh') || str_contains($key, 'jus') || str_contains($key, 'boba') || str_contains($key, 'susu') =>
-                '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>',
-
-            str_contains($key, 'kue') || str_contains($key, 'roti') || str_contains($key, 'dessert') || str_contains($key, 'manis') || str_contains($key, 'cake') || str_contains($key, 'pastry') || str_contains($key, 'donat') || str_contains($key, 'puding') =>
-                '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/></svg>',
-
-            str_contains($key, 'camilan') || str_contains($key, 'snack') || str_contains($key, 'goreng') || str_contains($key, 'jajan') || str_contains($key, 'keripik') =>
+            // Makanan Ringan / Snack -> biskuit (cookie); dicek sebelum Makanan Berat agar "makanan ringan" tidak kena "makan"
+            str_contains($key, 'ringan') || str_contains($key, 'snack') || str_contains($key, 'camilan') || str_contains($key, 'goreng') || str_contains($key, 'jajan') || str_contains($key, 'keripik') =>
                 '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path d="M8.5 8.5v.01"/><path d="M16 15.5v.01"/><path d="M12 12v.01"/><path d="M11 17v.01"/><path d="M7 14v.01"/></svg>',
 
+            // Paket Hemat -> kotak paket (package)
+            str_contains($key, 'paket') || str_contains($key, 'hemat') || str_contains($key, 'bundling') || str_contains($key, 'combo') =>
+                '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>',
+
+            // Frozen Food -> kepingan salju (snowflake)
+            str_contains($key, 'frozen') || str_contains($key, 'beku') =>
+                '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>',
+
+            // Minuman -> cangkir/gelas minuman (cup); pakai batas kata untuk "es"
+            str_contains($key, 'minum') || str_contains($key, 'kopi') || str_contains($key, 'teh') || str_contains($key, 'jus') || str_contains($key, 'boba') || str_contains($key, 'susu') || (bool) preg_match('/\bes\b/u', $key) =>
+                '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>',
+
+            // Sehat / Salad -> daun (leaf)
             str_contains($key, 'sehat') || str_contains($key, 'salad') || str_contains($key, 'buah') || str_contains($key, 'sayur') =>
                 '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
 
-            str_contains($key, 'makan') || str_contains($key, 'nasi') || str_contains($key, 'lauk') || str_contains($key, 'ayam') || str_contains($key, 'bebek') || str_contains($key, 'ikan') || str_contains($key, 'sate') || str_contains($key, 'berat') =>
+            // Makanan Berat -> sendok & garpu (utensils)
+            str_contains($key, 'berat') || str_contains($key, 'makan') || str_contains($key, 'nasi') || str_contains($key, 'lauk') || str_contains($key, 'ayam') || str_contains($key, 'bebek') || str_contains($key, 'ikan') || str_contains($key, 'sate') =>
                 '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
 
+            // Fallback kategori lain -> tag
             default =>
                 '<svg class="fc-cat-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
         };

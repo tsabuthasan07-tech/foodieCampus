@@ -10,7 +10,7 @@ class Demo
 {
     public const FEE = 500;
 
-    public const CATEGORY_FILTERS = ['Semua', 'Makanan Berat', 'Snack', 'Minuman', 'Dessert'];
+    public const CATEGORY_FILTERS = ['Semua', 'Makanan Berat', 'Mie & Berkuah', 'Makanan Ringan', 'Minuman', 'Dessert', 'Paket Hemat', 'Frozen Food'];
 
     /** @return array<string, array<string, mixed>> */
     public static function accounts(): array

@@ -35,10 +35,13 @@ class DatabaseSeeder extends Seeder
 
         // 2. Kategori Menu Kampus
         $categories = [
-            ['name' => 'Makanan Berat', 'description' => 'Nasi, mie, rice bowl, dan menu utama mengenyangkan.'],
-            ['name' => 'Snack', 'description' => 'Camilan gurih dan ringan untuk teman belajar.'],
+            ['name' => 'Makanan Berat', 'description' => 'Nasi, rice bowl, lauk pauk, dan menu utama mengenyangkan.'],
+            ['name' => 'Mie & Berkuah', 'description' => 'Mie, bakso, soto, seblak, ramen, dan hidangan berkuah hangat.'],
+            ['name' => 'Makanan Ringan', 'description' => 'Camilan gurih dan ringan untuk teman belajar.'],
             ['name' => 'Minuman', 'description' => 'Kopi, teh, dan minuman segar buatan mahasiswa.'],
             ['name' => 'Dessert', 'description' => 'Kue, brownies, puding, dan hidangan penutup.'],
+            ['name' => 'Paket Hemat', 'description' => 'Paket bundling makanan & minuman lebih terjangkau untuk mahasiswa.'],
+            ['name' => 'Frozen Food', 'description' => 'Makanan beku siap goreng atau kukus untuk stok di kos.'],
         ];
 
         foreach ($categories as $cat) {
