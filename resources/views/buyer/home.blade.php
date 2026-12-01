@@ -26,20 +26,20 @@
     $totalHeroSlides = 1 + $heroPromos->count();
   @endphp
 
-  {{-- Hero Editorial Carousel (Slide 1 Default + Slides 2..N Promosi Aktif Hari Ini) --}}
-  <div class="fc-hero-carousel mt-20" id="fc-hero-carousel" data-slide-count="{{ $totalHeroSlides }}" aria-roledescription="carousel" aria-label="Sorotan dan promosi FoodieCampus">
+  {{-- Full-Orange Hero Editorial Carousel (Slide 1 Default + Slides 2..N Promosi Aktif Hari Ini) --}}
+  <div class="fc-hero-carousel fc-hero-orange mt-20" id="fc-hero-carousel" data-slide-count="{{ $totalHeroSlides }}" aria-roledescription="carousel" aria-label="Sorotan dan promosi FoodieCampus">
     <div class="fc-hero-track" id="fc-hero-track">
       {{-- Slide 1: Default Banner --}}
       <div class="fc-hero-slide fc-hero-slide--default">
         <div class="fc-hero-slide__content">
-          <div class="fc-hero-kicker">Pre-order kampus</div>
-          <h2>Pesan hari ini, ambil sesuai jadwal kuliah</h2>
-          <p>Sepakati titik temu lewat Obrolan. Bayar lewat QRIS Escrow atau tunai COD saat serah terima.</p>
-          <a class="fc-hero-cta" href="{{ route('buyer.search') }}">Jelajahi menu {{ icon('chevron', 16) }}</a>
+          <div class="fc-hero-eyebrow">Pre-order kampus · FoodieCampus</div>
+          <h2 class="fc-hero-title">Pesan hari ini, ambil sesuai jadwal kuliah</h2>
+          <p class="fc-hero-tagline">Sepakati titik temu lewat Obrolan. Bayar lewat QRIS Escrow atau tunai COD saat serah terima.</p>
+          <a class="fc-hero-cta" href="{{ route('buyer.search') }}">Lihat Menu {{ icon('chevron', 15) }}</a>
         </div>
         <div class="fc-hero-slide__emblem" aria-hidden="true">
-          <svg width="148" height="148" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="60" cy="60" r="52" stroke-dasharray="3 5" opacity="0.35"/>
+          <svg width="160" height="160" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="60" cy="60" r="52" stroke-dasharray="3 5" opacity="0.4"/>
             <path d="M26 62h68a34 34 0 0 1-68 0Z"/>
             <path d="M40 96h40"/>
             <path d="M46 44v-10M60 40v-12M74 44v-10"/>
@@ -61,39 +61,48 @@
           $bStrikePrice = $banner->displayOriginalPrice((int) ($bProd->price ?? 0));
           $bSellPrice = $banner->effectiveSellingPrice((int) ($bProd->price ?? 0));
           $bDiscountPct = $bHasPromoPrice ? $banner->discountPercentage((int) ($bProd->price ?? 0)) : 0;
+          $starburstLabel = ($bHasPromoPrice && $bDiscountPct > 0) ? "DISKON {$bDiscountPct}%" : 'MENU PILIHAN';
         @endphp
         <div class="fc-hero-slide fc-hero-slide--promo">
           @if ($bImg)
-            <img class="fc-hero-slide__bg-img" src="{{ $bImg }}" alt="{{ $bProd->name }}" loading="lazy" draggable="false">
+            <div class="fc-hero-photo-wrap">
+              <img class="fc-hero-photo-img" src="{{ $bImg }}" alt="{{ $bProd->name }}" loading="lazy" draggable="false">
+              <div class="fc-hero-photo-overlay" aria-hidden="true"></div>
+            </div>
           @endif
 
+          {{-- Tilted Starburst Badge --}}
+          <div class="fc-hero-starburst" aria-hidden="true">
+            <svg viewBox="0 0 100 100" class="fc-hero-starburst__svg">
+              <polygon points="50,2 57,14 70,6 72,20 86,18 82,32 96,35 86,46 98,54 85,61 93,73 79,74 81,88 68,84 64,97 53,88 45,98 38,87 26,94 24,80 10,82 14,68 1,64 11,53 0,45 13,38 5,26 19,25 17,11 30,15 35,2 45,11" fill="#FACC15"/>
+            </svg>
+            <span class="fc-hero-starburst__text">{{ $starburstLabel }}</span>
+          </div>
+
           <div class="fc-hero-slide__content">
-            <div class="fc-hero-kicker fc-hero-kicker--accent">
-              <span class="fc-hero-kicker__dot" aria-hidden="true"></span>
-              <span>Sorotan hari ini</span>
-            </div>
-            <h2 class="fc-hero-promo-title">{{ $bProd->name }}</h2>
-            <div class="fc-hero-promo-meta">
-              <span class="fc-hero-promo-store">{{ $bProd->store?->name ?? 'Toko Kampus' }}</span>
-              <span aria-hidden="true">·</span>
+            <div class="fc-hero-eyebrow">Sorotan Hari Ini • {{ $bProd->store?->name ?? 'Toko Kampus' }}</div>
+            <h2 class="fc-hero-title">{{ $bProd->name }}</h2>
+            @if ($bTagline !== '')
+              <p class="fc-hero-tagline">{{ $bTagline }}</p>
+            @endif
+            <div class="fc-hero-price-row">
               @if ($bHasPromoPrice)
-                <span class="fc-hero-promo-strike">{{ rp($bStrikePrice) }}</span>
-                <strong class="fc-hero-promo-price">{{ rp($bSellPrice) }}</strong>
-                <span class="fc-hero-discount-pill">-{{ $bDiscountPct }}%</span>
+                <strong class="fc-hero-price-main">{{ rp($bSellPrice) }}</strong>
+                <span class="fc-hero-price-strike">{{ rp($bStrikePrice) }}</span>
               @else
-                <strong class="fc-hero-promo-price">{{ rp($bProd->price) }}</strong>
+                <strong class="fc-hero-price-main">{{ rp($bProd->price) }}</strong>
               @endif
             </div>
-            @if ($bTagline !== '')
-              <p class="fc-hero-promo-tagline">{{ $bTagline }}</p>
-            @endif
-            <a class="fc-hero-cta" href="{{ route('buyer.product', $bProd->id) }}">Lihat menu {{ icon('chevron', 16) }}</a>
+            <a class="fc-hero-cta" href="{{ route('buyer.product', $bProd->id) }}">Lihat Menu {{ icon('chevron', 15) }}</a>
           </div>
         </div>
       @endforeach
     </div>
 
     @if ($totalHeroSlides >= 2)
+      <button type="button" class="fc-hero-arrow fc-hero-arrow--prev" id="fc-hero-prev" aria-label="Slide sebelumnya">‹</button>
+      <button type="button" class="fc-hero-arrow fc-hero-arrow--next" id="fc-hero-next" aria-label="Slide berikutnya">›</button>
+
       <div class="fc-hero-dots" id="fc-hero-dots" role="tablist" aria-label="Navigasi slide promosi">
         @for ($i = 0; $i < $totalHeroSlides; $i++)
           <button type="button"
@@ -267,6 +276,11 @@
           startAuto();
         });
       });
+
+      var prevBtn = document.getElementById('fc-hero-prev');
+      var nextBtn = document.getElementById('fc-hero-next');
+      if (prevBtn) prevBtn.addEventListener('click', function () { goTo(index - 1); startAuto(); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { goTo(index + 1); startAuto(); });
 
       carousel.addEventListener('mouseenter', stopAuto);
       carousel.addEventListener('mouseleave', startAuto);
