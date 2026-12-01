@@ -21,7 +21,7 @@
         <a class="back-btn" href="{{ route('landing') }}" style="margin-bottom:16px">{{ icon('arrowLeft', 16) }} Kembali ke beranda</a>
         <div class="eyebrow">Masuk akun</div>
         <h1 style="margin-top:4px">Masuk ke FoodieCampus</h1>
-        <p>Pembeli menggunakan verifikasi OTP ke email. Penjual &amp; Admin langsung menuju dashboard.</p>
+        <p>Masukkan email dan kata sandi akunmu untuk melanjutkan.</p>
 
         <form method="POST" action="{{ route('login.submit') }}">
           @csrf

@@ -3,15 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\RoleMiddleware;
-use App\Mail\OtpMail;
 use App\Models\User;
+use App\Services\BrevoMailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
 
 class AuthController extends Controller
 {
@@ -42,17 +39,13 @@ class AuthController extends Controller
                 ->withErrors(['email' => 'Email atau kata sandi salah.']);
         }
 
-        // Admin dan Penjual terverifikasi langsung masuk ke dashboard masing-masing tanpa OTP pembeli
-        if ($user->role === 'admin' || $user->isApprovedSeller()) {
-            Auth::login($user, $request->boolean('remember'));
-            $request->session()->regenerate();
+        // Semua peran (Pembeli, Penjual, Admin) langsung masuk tanpa kewajiban OTP saat login;
+        // pengiriman OTP hanya dilakukan pada proses pendaftaran akun (register).
+        Auth::login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
 
-            return redirect()->route(RoleMiddleware::homeRoute($user->role))
-                ->with('toast', ['msg' => 'Selamat datang, '.$user->shortName().'!', 'ok' => true]);
-        }
-
-        // Pembeli (role === 'buyer'): wajib verifikasi OTP 6 digit ke email terlebih dahulu
-        return $this->issueOtpAndRedirect($request, $user, $request->boolean('remember'));
+        return redirect()->route(RoleMiddleware::homeRoute($user->role))
+            ->with('toast', ['msg' => 'Selamat datang, '.$user->shortName().'!', 'ok' => true]);
     }
 
     public function showRegister()
@@ -205,7 +198,7 @@ class AuthController extends Controller
 
         if ($mailError !== null) {
             return back()->with('mail_error', $mailError)
-                ->with('toast', ['msg' => 'Gagal mengirim email OTP. Periksa konfigurasi SMTP.', 'ok' => false]);
+                ->with('toast', ['msg' => 'Gagal mengirim email OTP. Silakan coba lagi atau periksa konfigurasi Brevo.', 'ok' => false]);
         }
 
         return back()->with('toast', [
@@ -233,7 +226,7 @@ class AuthController extends Controller
         if ($mailError !== null) {
             return redirect()->route('otp.show')
                 ->with('mail_error', $mailError)
-                ->with('toast', ['msg' => 'Gagal mengirim email OTP. Periksa konfigurasi SMTP.', 'ok' => false]);
+                ->with('toast', ['msg' => 'Gagal mengirim email OTP. Silakan coba lagi atau periksa konfigurasi Brevo.', 'ok' => false]);
         }
 
         $msg = $isRegistration
@@ -244,8 +237,8 @@ class AuthController extends Controller
     }
 
     /**
-     * Membuat OTP 6 digit (berlaku 5 menit) dan mengirimkannya lewat Mailable OtpMail.
-     * Mengembalikan pesan error string jika pengiriman SMTP gagal, atau null jika sukses.
+     * Membuat OTP 6 digit (berlaku 5 menit) dan mengirimkannya lewat Brevo Transactional Email HTTP API.
+     * Mengembalikan pesan error string jika pengiriman gagal, atau null jika sukses.
      */
     protected function generateAndSendOtp(User $user): ?string
     {
@@ -256,18 +249,13 @@ class AuthController extends Controller
             'otp_expires_at' => now()->addMinutes(5),
         ]);
 
-        try {
-            Mail::to($user->email)->send(new OtpMail($code, $user->name, $user->email));
-
-            return null;
-        } catch (Throwable $e) {
-            Log::error('Gagal mengirim email OTP via SMTP: '.$e->getMessage(), [
-                'user_id' => $user->id,
-                'email' => $user->email,
-            ]);
-
-            return 'Pengiriman email OTP ke '.$user->email.' gagal dilakukan. Periksa pengaturan SMTP di file .env (MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD): '.$e->getMessage();
-        }
+        return app(BrevoMailService::class)->sendOtp(
+            recipientEmail: $user->email,
+            recipientName: $user->name,
+            otpCode: $code,
+            purpose: 'register',
+            context: ['user_id' => $user->id]
+        );
     }
 
     /* ----------------------------- Lupa Password (OTP Email) ----------------------------- */
@@ -301,7 +289,7 @@ class AuthController extends Controller
         if ($mailError !== null) {
             return redirect()->route('password.reset')
                 ->with('mail_error', $mailError)
-                ->with('toast', ['msg' => 'Gagal mengirim email OTP reset password. Periksa konfigurasi SMTP.', 'ok' => false]);
+                ->with('toast', ['msg' => 'Gagal mengirim email OTP reset password. Silakan coba lagi atau periksa konfigurasi Brevo.', 'ok' => false]);
         }
 
         return redirect()->route('password.reset')->with('toast', [
@@ -452,17 +440,12 @@ class AuthController extends Controller
             'created_at' => now(),
         ]);
 
-        try {
-            Mail::to($user->email)->send(new OtpMail($code, $user->name, $user->email, 'reset_password'));
-
-            return null;
-        } catch (Throwable $e) {
-            Log::error('Gagal mengirim email OTP reset password via SMTP: '.$e->getMessage(), [
-                'user_id' => $user->id,
-                'email' => $user->email,
-            ]);
-
-            return 'Pengiriman email OTP ke '.$user->email.' gagal dilakukan. Periksa pengaturan SMTP di file .env: '.$e->getMessage();
-        }
+        return app(BrevoMailService::class)->sendOtp(
+            recipientEmail: $user->email,
+            recipientName: $user->name,
+            otpCode: $code,
+            purpose: 'reset_password',
+            context: ['user_id' => $user->id]
+        );
     }
 }

@@ -35,6 +35,10 @@ return [
         ],
     ],
 
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+    ],
+
     'cloudinary' => [
         'url' => env('CLOUDINARY_URL'),
         'folder' => env('CLOUDINARY_FOLDER', 'foodiecampus'),
