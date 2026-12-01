@@ -160,7 +160,7 @@
                   @endphp
                   <div class="fc-inline-promo-price mt-6">
                     <span class="tiny muted" style="font-weight:600">
-                      {{ $prType === 'markup_discount' ? 'Harga Dinaikkan (+'.$pr->markup_percentage.'%):' : 'Diskon Beneran:' }}
+                      {{ $prType === 'markup_discount' ? 'Harga Coret (+'.$pr->markup_percentage.'%):' : 'Harga Promo:' }}
                     </span>
                     <span class="fc-price-strike">{{ rp($prStrike) }}</span>
                     <span class="tiny muted">→</span>
@@ -168,7 +168,7 @@
                     <span class="fc-discount-pill">-{{ $prPct }}%</span>
                   </div>
                 @else
-                  <div class="tiny muted mt-4">Mode diskon: Tanpa Diskon (harga normal {{ rp($pr->product?->price ?? 0) }})</div>
+                  <div class="tiny muted mt-4">Mode promo: Harga Normal ({{ rp($pr->product?->price ?? 0) }})</div>
                 @endif
 
                 @if ($cleanTagline !== '')

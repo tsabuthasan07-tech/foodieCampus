@@ -152,7 +152,7 @@
                         <span class="fc-price-strike">{{ rp($prStrike) }}</span>
                         <strong class="fc-price-promo">{{ rp($prSell) }}</strong>
                         <span class="fc-discount-pill">-{{ $prPct }}%</span>
-                        <span class="tiny muted">{{ $prType === 'markup_discount' ? '(Harga Dinaikkan +'.$pr->markup_percentage.'%)' : '(Diskon Beneran)' }}</span>
+                        <span class="tiny muted">{{ $prType === 'markup_discount' ? '(Harga Coret +'.$pr->markup_percentage.'%)' : '(Harga Promo)' }}</span>
                       </div>
                     @endif
                     @if ($pr->tagline)
@@ -254,29 +254,29 @@
 
               {{-- Panel Pengaturan Diskon Independen Per Produk --}}
               <div class="fc-promo-item-cfg" data-discount-panel hidden>
-                <div class="tiny strong" style="color:#0F172A;margin-bottom:6px">Pengaturan Diskon Promosi — {{ $ep->name }}</div>
-                <div class="fc-promo-mode-pills" role="radiogroup" aria-label="Mode diskon {{ $ep->name }}">
+                <div class="tiny strong" style="color:#0F172A;margin-bottom:6px">Atur Promo — {{ $ep->name }}</div>
+                <div class="fc-promo-mode-pills" role="radiogroup" aria-label="Mode promo {{ $ep->name }}">
                   <label class="fc-promo-mode-pill is-active">
                     <input type="radio" name="discount_mode_{{ $ep->id }}" value="none" checked data-mode-radio>
-                    <span>Tanpa Diskon</span>
+                    <span>Harga Normal</span>
                   </label>
                   <label class="fc-promo-mode-pill">
                     <input type="radio" name="discount_mode_{{ $ep->id }}" value="real_discount" data-mode-radio>
-                    <span>Diskon Beneran</span>
+                    <span>Harga Promo</span>
                   </label>
                   <label class="fc-promo-mode-pill">
                     <input type="radio" name="discount_mode_{{ $ep->id }}" value="markup_discount" data-mode-radio>
-                    <span>Harga Dinaikkan</span>
+                    <span>Harga Coret</span>
                   </label>
                 </div>
 
                 <div class="mt-8" data-real-box hidden>
                   @if ($canRealDiscount)
-                    <label class="tiny muted" for="promo-real-{{ $ep->id }}" style="display:block;margin-bottom:4px">Harga Diskon (Rp) · min. {{ rp($minProductPrice) }} &amp; &lt; {{ rp($epPrice) }}</label>
+                    <label class="tiny muted" for="promo-real-{{ $ep->id }}" style="display:block;margin-bottom:4px">Harga Promo (Rp) · min. {{ rp($minProductPrice) }} &amp; &lt; {{ rp($epPrice) }}</label>
                     <input class="input fc-bank-input" id="promo-real-{{ $ep->id }}" type="number" min="{{ $minProductPrice }}" max="{{ $epPrice - 1 }}" placeholder="Contoh: {{ max($minProductPrice, $epPrice - 2000) }}" data-real-input>
                   @else
                     <div class="fc-promo-cfg-warn">
-                      Produk dengan harga normal {{ rp($epPrice) }} (≤ {{ rp($minProductPrice) }}) tidak memenuhi syarat Diskon Beneran. Gunakan Tanpa Diskon atau Harga Dinaikkan.
+                      Produk dengan harga normal {{ rp($epPrice) }} (≤ {{ rp($minProductPrice) }}) tidak memenuhi syarat Harga Promo. Gunakan Harga Normal atau Harga Coret.
                     </div>
                   @endif
                 </div>
@@ -284,6 +284,7 @@
                 <div class="mt-8" data-markup-box hidden>
                   <label class="tiny muted" for="promo-markup-{{ $ep->id }}" style="display:block;margin-bottom:4px">Persentase Kenaikan (%) · minimal 1% (bebas)</label>
                   <input class="input fc-bank-input" id="promo-markup-{{ $ep->id }}" type="number" min="1" placeholder="Contoh: 25" data-markup-input>
+                  <div class="hint mt-4">Harga jual tetap normal, sistem menampilkan harga pembanding yang dicoret</div>
                 </div>
 
                 <div class="fc-price-sim-card mt-8" data-item-preview></div>
@@ -418,7 +419,7 @@
           if (basePrice <= minPromoPrice || !realInput) {
             valid = false;
             if (previewEl) {
-              previewEl.innerHTML = '<div class="fc-promo-cfg-warn">Produk dengan harga ≤ ' + formatRp(minPromoPrice) + ' tidak memenuhi syarat Diskon Beneran.</div>';
+              previewEl.innerHTML = '<div class="fc-promo-cfg-warn">Produk dengan harga ≤ ' + formatRp(minPromoPrice) + ' tidak memenuhi syarat Harga Promo.</div>';
             }
             return { valid: false, payload: payload };
           }
@@ -427,7 +428,7 @@
           if (isNaN(promoVal) || promoVal < minPromoPrice || promoVal >= basePrice) {
             valid = false;
             if (previewEl) {
-              previewEl.innerHTML = '<div class="fc-promo-cfg-warn">Masukkan Harga Diskon minimal ' + formatRp(minPromoPrice) + ' dan lebih murah dari ' + formatRp(basePrice) + '.</div>';
+              previewEl.innerHTML = '<div class="fc-promo-cfg-warn">Masukkan Harga Promo minimal ' + formatRp(minPromoPrice) + ' dan lebih murah dari ' + formatRp(basePrice) + '.</div>';
             }
             return { valid: false, payload: payload };
           }
