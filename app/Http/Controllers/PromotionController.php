@@ -138,6 +138,7 @@ class PromotionController extends Controller
             'discounts.*.discount_type' => ['nullable', 'in:none,real_discount,markup_discount'],
             'discounts.*.promo_price' => ['nullable', 'integer', 'min:1', 'max:100000000'],
             'discounts.*.markup_percentage' => ['nullable', 'integer', 'min:1'],
+            'discounts.*.tagline' => ['nullable', 'string', 'max:80'],
         ], [
             'product_ids.required' => 'Pilih minimal 1 produk untuk dipromosikan.',
             'product_ids.min' => 'Pilih minimal 1 produk untuk dipromosikan.',
@@ -148,6 +149,7 @@ class PromotionController extends Controller
             'discounts.*.promo_price.integer' => 'Harga diskon harus berupa angka bulat.',
             'discounts.*.markup_percentage.integer' => 'Persentase kenaikan harus berupa angka bulat.',
             'discounts.*.markup_percentage.min' => 'Persentase kenaikan minimal 1%.',
+            'discounts.*.tagline.max' => 'Tagline promosi masing-masing produk maksimal 80 karakter.',
         ]);
 
         $rawDiscounts = is_array($data['discounts'] ?? null) ? $data['discounts'] : [];
@@ -185,6 +187,9 @@ class PromotionController extends Controller
             }
 
             $cfg = $rawDiscounts[(string) $product->id] ?? $rawDiscounts[$product->id] ?? [];
+            $itemTagline = filled($cfg['tagline'] ?? null)
+                ? trim((string) $cfg['tagline'])
+                : (filled($data['tagline'] ?? null) ? trim((string) $data['tagline']) : null);
             $mode = (string) ($cfg['discount_type'] ?? 'none');
             if (! in_array($mode, ['none', 'real_discount', 'markup_discount'], true)) {
                 $mode = 'none';
@@ -195,13 +200,13 @@ class PromotionController extends Controller
                 if ((int) $product->price <= $minProductPrice) {
                     return response()->json([
                         'ok' => false,
-                        'message' => "Produk \"{$product->name}\" (harga normal ".rp($product->price).") tidak memenuhi syarat Diskon Beneran karena harga diskon wajib minimal ".rp($minProductPrice).'.',
+                        'message' => "Produk \"{$product->name}\" (harga normal ".rp($product->price).") tidak memenuhi syarat Harga Promo karena harga promo wajib minimal ".rp($minProductPrice).'.',
                     ], 422);
                 }
                 if ($pPrice === null || $pPrice < $minProductPrice || $pPrice >= (int) $product->price) {
                     return response()->json([
                         'ok' => false,
-                        'message' => "Harga Diskon untuk \"{$product->name}\" wajib minimal ".rp($minProductPrice).' dan lebih murah dari harga normal ('.rp($product->price).').',
+                        'message' => "Harga Promo untuk \"{$product->name}\" wajib minimal ".rp($minProductPrice).' dan lebih murah dari harga normal ('.rp($product->price).').',
                     ], 422);
                 }
                 $discountPlan[$product->id] = [
@@ -209,6 +214,7 @@ class PromotionController extends Controller
                     'promo_price' => $pPrice,
                     'markup_percentage' => null,
                     'display_original_price' => null,
+                    'tagline' => $itemTagline,
                 ];
             } elseif ($mode === 'markup_discount') {
                 $pct = isset($cfg['markup_percentage']) && $cfg['markup_percentage'] !== '' ? (int) $cfg['markup_percentage'] : 0;
@@ -224,6 +230,7 @@ class PromotionController extends Controller
                     'promo_price' => null,
                     'markup_percentage' => $pct,
                     'display_original_price' => $displayOriginal,
+                    'tagline' => $itemTagline,
                 ];
             } else {
                 $discountPlan[$product->id] = [
@@ -231,6 +238,7 @@ class PromotionController extends Controller
                     'promo_price' => null,
                     'markup_percentage' => null,
                     'display_original_price' => null,
+                    'tagline' => $itemTagline,
                 ];
             }
         }
@@ -308,6 +316,7 @@ class PromotionController extends Controller
                     'promo_price' => null,
                     'markup_percentage' => null,
                     'display_original_price' => null,
+                    'tagline' => $tagline,
                 ];
                 $rows->push(Promotion::create([
                     'store_id' => $store->id,
@@ -319,7 +328,7 @@ class PromotionController extends Controller
                     'promo_price' => $plan['promo_price'],
                     'markup_percentage' => $plan['markup_percentage'],
                     'display_original_price' => $plan['display_original_price'],
-                    'tagline' => $tagline,
+                    'tagline' => $plan['tagline'] ?? $tagline,
                     'payment_status' => 'unpaid',
                     'midtrans_order_id' => $midtransOrderId,
                     'status' => Promotion::STATUS_PENDING_PAYMENT,

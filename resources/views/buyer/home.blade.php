@@ -54,6 +54,9 @@
           $bGallery = $bProd?->gallery_images ?? [];
           $bImg = $bGallery[0] ?? null;
           $bTagline = trim((string) ($banner->tagline ?? ''));
+          if ($bTagline === '' && ! empty($bProd?->description)) {
+              $bTagline = \Illuminate\Support\Str::limit(trim(strip_tags((string) $bProd->description)), 90);
+          }
           $bHasPromoPrice = $banner->hasValidPromoPrice((int) ($bProd->price ?? 0));
           $bStrikePrice = $banner->displayOriginalPrice((int) ($bProd->price ?? 0));
           $bSellPrice = $banner->effectiveSellingPrice((int) ($bProd->price ?? 0));

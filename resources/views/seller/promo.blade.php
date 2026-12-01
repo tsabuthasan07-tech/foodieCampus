@@ -288,15 +288,17 @@
                 </div>
 
                 <div class="fc-price-sim-card mt-8" data-item-preview></div>
+
+                <div class="mt-10">
+                  <div class="between" style="margin-bottom:4px">
+                    <label class="tiny muted" for="promo-tagline-{{ $ep->id }}">Tagline Promosi (Opsional)</label>
+                    <span class="tiny muted" data-tagline-count style="font-variant-numeric:tabular-nums">0/80</span>
+                  </div>
+                  <input class="input fc-bank-input" id="promo-tagline-{{ $ep->id }}" type="text" maxlength="80" placeholder="Contoh: Hangat baru matang, stok terbatas!" data-tagline-input>
+                </div>
               </div>
             </div>
           @endforeach
-        </div>
-
-        <div class="field">
-          <label class="label" for="promo-tagline">Tagline Promosi (Opsional)</label>
-          <input class="input fc-bank-input" id="promo-tagline" name="tagline" type="text" maxlength="80" placeholder="Contoh: Hangat baru matang, stok terbatas!">
-          <div class="hint">Maksimal 80 karakter. Tampil di Homepage Banner sorotan pembeli.</div>
         </div>
 
         <div class="fc-promo-total-bar">
@@ -341,7 +343,6 @@
       var selectedCountEl = document.getElementById('fc-selected-count');
       var totalDisplay = document.getElementById('fc-promo-total-display');
       var totalNote = document.getElementById('fc-promo-total-note');
-      var taglineInput = document.getElementById('promo-tagline');
       var submitBtn = document.getElementById('fc-promo-submit-btn');
       var toastEl = document.getElementById('fc-promo-toast');
       var minPromoPrice = parseInt(form?.getAttribute('data-min-price') || '5000', 10) || 5000;
@@ -396,13 +397,24 @@
         var markupBox = wrap.querySelector('[data-markup-box]');
         var realInput = wrap.querySelector('[data-real-input]');
         var markupInput = wrap.querySelector('[data-markup-input]');
+        var taglineItemInput = wrap.querySelector('[data-tagline-input]');
+        var taglineCountEl = wrap.querySelector('[data-tagline-count]');
         var previewEl = wrap.querySelector('[data-item-preview]');
+
+        if (taglineCountEl && taglineItemInput) {
+          taglineCountEl.textContent = taglineItemInput.value.length + '/80';
+        }
 
         if (realBox) realBox.hidden = mode !== 'real_discount';
         if (markupBox) markupBox.hidden = mode !== 'markup_discount';
 
         var valid = true;
-        var payload = { discount_type: mode, promo_price: null, markup_percentage: null };
+        var payload = {
+          discount_type: mode,
+          promo_price: null,
+          markup_percentage: null,
+          tagline: taglineItemInput ? taglineItemInput.value.trim() : ''
+        };
 
         if (mode === 'none') {
           var commNone = Math.round(basePrice * commRate);
@@ -598,9 +610,9 @@
             cb.disabled = false;
           });
           pickList.querySelectorAll('[data-mode-radio][value="none"]').forEach(function (r) { r.checked = true; });
-          pickList.querySelectorAll('[data-real-input], [data-markup-input]').forEach(function (inp) { inp.value = ''; });
+          pickList.querySelectorAll('[data-real-input], [data-markup-input], [data-tagline-input]').forEach(function (inp) { inp.value = ''; });
+          pickList.querySelectorAll('[data-tagline-count]').forEach(function (el) { el.textContent = '0/80'; });
         }
-        if (taglineInput) taglineInput.value = '';
         syncSelectionUI();
         modal.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -658,7 +670,6 @@
             },
             body: JSON.stringify({
               product_ids: ids,
-              tagline: taglineInput ? taglineInput.value.trim() : '',
               discounts: collected.discounts
             })
           })
