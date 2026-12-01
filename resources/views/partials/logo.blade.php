@@ -1,0 +1,1 @@
+<img class="logo-mark logo-mark--img" src="{{ asset('images/logo_FoodieCampus1__2_-removebg-preview.png') }}" alt="" width="32" height="32"><span class="logo-text">Foodie<span>Campus</span></span>

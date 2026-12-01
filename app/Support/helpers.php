@@ -1,0 +1,166 @@
+<?php
+
+use App\Models\Order;
+use App\Support\ViewPresenter;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
+
+if (! function_exists('rp')) {
+    function rp(int|float|null $n): string
+    {
+        return 'Rp'.number_format((float) ($n ?? 0), 0, ',', '.');
+    }
+}
+
+if (! function_exists('icon')) {
+    /** Ikon SVG inline (port dari ICONS di prototype). */
+    function icon(string $name, int $size = 20): HtmlString
+    {
+        static $icons = [
+            'home' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+            'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+            'bag' => '<path d="M5 9.5A2 2 0 0 1 7 7.5h10a2 2 0 0 1 2 2l.7 8.2a2.5 2.5 0 0 1-2.5 2.8H6.8a2.5 2.5 0 0 1-2.5-2.8L5 9.5Z"/><path d="M8.5 7.5V6a3.5 3.5 0 0 1 7 0v1.5"/>',
+            'receipt' => '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+            'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+            'grid' => '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+            'box' => '<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+            'calendar' => '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+            'pin' => '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>',
+            'wallet' => '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',
+            'users' => '<circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-3.8 3.1-6 7-6s7 2.2 7 6"/><path d="M17 5a3.5 3.5 0 0 1 0 7M18 15c2.5.6 4 2.6 4 6"/>',
+            'shield' => '<path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+            'tag' => '<path d="M20 12 12 20 4 12V4h8l8 8Z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
+            'alert' => '<path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5M12 17.5v.5"/>',
+            'check' => '<path d="m5 12 5 5L20 7"/>',
+            'chevron' => '<path d="m9 6 6 6-6 6"/>',
+            'bell' => '<path d="M18 9a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/>',
+            'arrowLeft' => '<path d="m15 6-6 6 6 6"/>',
+            'plus' => '<path d="M12 5v14M5 12h14"/>',
+            'star' => '<path d="m12 3 2.6 5.3 5.9.9-4.3 4.2 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.2l5.9-.9L12 3Z"/>',
+            'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+            'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+            'trash' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+            'edit' => '<path d="M4 20h4L20 8l-4-4L4 16v4Z"/>',
+            'heart' => '<path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9Z"/>',
+            'chart' => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+            'phone' => '<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2Z"/>',
+            'copy' => '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+            'megaphone' => '<path d="m3 11 14-6v14L3 13v-2Z"/><path d="M7 14v6h4v-4M19 9a3 3 0 0 1 0 6"/>',
+            'chat' => '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/>',
+            'send' => '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+            'eye' => '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+            'upload' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+        ];
+
+        return new HtmlString(
+            '<svg class="ico" width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+            .($icons[$name] ?? '').'</svg>'
+        );
+    }
+}
+
+if (! function_exists('status_badge')) {
+    function status_badge(int $status): HtmlString
+    {
+        if ($status < 0) {
+            return new HtmlString('<span class="badge badge--cancel"><span class="badge__dot"></span>Dibatalkan</span>');
+        }
+        $map = [['wait', 'Menunggu konfirmasi'], ['process', 'Diproses'], ['ready', 'Siap di titik temu'], ['done', 'Selesai']];
+        [$cls, $label] = $map[$status] ?? $map[0];
+
+        return new HtmlString('<span class="badge badge--'.$cls.'"><span class="badge__dot"></span>'.$label.'</span>');
+    }
+}
+
+if (! function_exists('pay_badge')) {
+    function pay_badge(array $o): HtmlString
+    {
+        $scheme = $o['payment_scheme'] ?? null;
+        $status = $o['payment_status'] ?? null;
+
+        if ($scheme === 'cod_dp') {
+            return new HtmlString(
+                $status === 'dp_paid'
+                    ? '<span class="badge badge--ready">DP 20% dibayar · sisa tunai</span>'
+                    : '<span class="badge badge--wait">Menunggu DP 20%</span>'
+            );
+        }
+
+        if ($scheme === 'cod_pure' || ($o['method'] ?? '') === 'Cash') {
+            return new HtmlString('<span class="badge badge--wait">Bayar tunai saat serah terima</span>');
+        }
+
+        return new HtmlString(match ($status) {
+            'released' => '<span class="badge badge--done">Selesai · dana diteruskan</span>',
+            'refunded' => '<span class="badge badge--cancel">Dana dikembalikan</span>',
+            'paid_held' => '<span class="badge badge--done">Dibayar · dana ditahan</span>',
+            default => '<span class="badge badge--wait">Menunggu pembayaran QRIS</span>',
+        });
+    }
+}
+
+if (! function_exists('order_items')) {
+    function order_items(array $o): array
+    {
+        return $o['items'] ?? [];
+    }
+}
+
+if (! function_exists('order_subtotal')) {
+    function order_subtotal(array $o): int
+    {
+        if (isset($o['subtotal'])) {
+            return (int) $o['subtotal'];
+        }
+
+        return array_sum(array_map(fn ($x) => ($x['p']['price'] ?? 0) * ($x['qty'] ?? 0), order_items($o)));
+    }
+}
+
+if (! function_exists('order_total')) {
+    function order_total(array $o): int
+    {
+        if (isset($o['total_amount'])) {
+            return (int) $o['total_amount'];
+        }
+
+        return order_subtotal($o) + (int) ($o['service_fee'] ?? Order::SERVICE_FEE);
+    }
+}
+
+if (! function_exists('demo_user')) {
+    /** Pengguna yang sedang login (format array untuk kompatibilitas view) atau null. */
+    function demo_user(): ?array
+    {
+        return ViewPresenter::user(Auth::user());
+    }
+}
+
+if (! function_exists('chat_unread_count')) {
+    function chat_unread_count(?string $asRole = null): int
+    {
+        $userId = Auth::id();
+        if (! $userId) {
+            return 0;
+        }
+
+        try {
+            return \App\Models\Message::where('is_read', false)
+                ->where('sender_id', '!=', $userId)
+                ->whereHas('conversation', function ($q) use ($userId, $asRole) {
+                    if ($asRole === 'seller') {
+                        $q->where('seller_id', $userId);
+                    } elseif ($asRole === 'buyer') {
+                        $q->where('buyer_id', $userId);
+                    } else {
+                        $q->where(function ($sub) use ($userId) {
+                            $sub->where('buyer_id', $userId)->orWhere('seller_id', $userId);
+                        });
+                    }
+                })
+                ->count();
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+}
