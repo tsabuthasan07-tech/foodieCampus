@@ -10792,3 +10792,68 @@ html, body {
     border-radius: 10px;
   }
 }
+
+
+/* Per-product discount mode controls inside Seller Promo modal */
+.fc-promo-pick-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fc-promo-item-cfg {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.fc-promo-item-cfg[hidden],
+[data-real-box][hidden],
+[data-markup-box][hidden] {
+  display: none !important;
+}
+
+.fc-promo-mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fc-promo-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.fc-promo-mode-pill input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fc-promo-mode-pill.is-active {
+  background: #EA580C;
+  border-color: #EA580C;
+  color: #FFFFFF;
+}
+
+.fc-promo-cfg-warn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}

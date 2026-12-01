@@ -37,7 +37,7 @@ class BuyerController extends Controller
             $extra = (int) $row->extra_price;
             $effectiveBase = (int) $row->product->effective_price;
             $p['base_price'] = $effectiveBase;
-            $p['original_unit_price'] = (int) $row->product->price + $extra;
+            $p['original_unit_price'] = (int) $row->product->display_original_price + $extra;
             $p['price'] = $effectiveBase + $extra;
 
             $out[] = [

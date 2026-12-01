@@ -190,6 +190,7 @@ class ViewPresenter
 
         $hasActivePromoPrice = (bool) $p->has_active_promo_price;
         $effectivePrice = (int) $p->effective_price;
+        $displayOriginalPrice = (int) $p->display_original_price;
         $discountPercentage = (int) $p->discount_percentage;
 
         return [
@@ -199,7 +200,7 @@ class ViewPresenter
             'storeId' => $p->store_id,
             'price' => (int) $p->price,
             'discount_price' => $p->discount_price !== null ? (int) $p->discount_price : null,
-            'original_price' => (int) $p->price,
+            'original_price' => $displayOriginalPrice,
             'promo_price' => $hasActivePromoPrice ? $effectivePrice : null,
             'effective_price' => $effectivePrice,
             'has_active_promo_price' => $hasActivePromoPrice,

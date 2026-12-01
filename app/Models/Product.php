@@ -146,13 +146,8 @@ class Product extends Model
     public function getHasActivePromoPriceAttribute(): bool
     {
         $promo = $this->active_promotion;
-        if ($promo && $promo->promo_price !== null) {
-            $minPrice = (int) config('foodiecampus.min_product_price', 5000);
-            $promoPrice = (int) $promo->promo_price;
-
-            if ($promoPrice >= $minPrice && $promoPrice < (int) $this->price) {
-                return true;
-            }
+        if ($promo && $promo->hasValidPromoPrice((int) $this->price)) {
+            return true;
         }
 
         return $this->has_discount_price;
@@ -168,12 +163,8 @@ class Product extends Model
     public function getEffectivePriceAttribute(): int
     {
         $promo = $this->active_promotion;
-        if ($promo && $promo->promo_price !== null) {
-            $minPrice = (int) config('foodiecampus.min_product_price', 5000);
-            $promoPrice = (int) $promo->promo_price;
-            if ($promoPrice >= $minPrice && $promoPrice < (int) $this->price) {
-                return $promoPrice;
-            }
+        if ($promo && $promo->hasValidPromoPrice((int) $this->price)) {
+            return $promo->effectiveSellingPrice((int) $this->price);
         }
 
         if ($this->has_discount_price) {
@@ -183,13 +174,29 @@ class Product extends Model
         return (int) $this->price;
     }
 
+    public function getDisplayOriginalPriceAttribute(): int
+    {
+        $promo = $this->active_promotion;
+        if ($promo && $promo->hasValidPromoPrice((int) $this->price)) {
+            return $promo->displayOriginalPrice((int) $this->price);
+        }
+
+        return (int) $this->price;
+    }
+
     public function getDiscountPercentageAttribute(): int
     {
-        if (! $this->has_active_promo_price || (int) $this->price <= 0) {
+        if (! $this->has_active_promo_price) {
             return 0;
         }
 
-        return max(1, min(99, (int) round((((int) $this->price - $this->effective_price) / (int) $this->price) * 100)));
+        $strike = $this->display_original_price;
+        $sell = $this->effective_price;
+        if ($strike <= 0 || $sell >= $strike) {
+            return 0;
+        }
+
+        return max(1, min(99, (int) round((($strike - $sell) / $strike) * 100)));
     }
 
     public function getGalleryImagesAttribute(): array

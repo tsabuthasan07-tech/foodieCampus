@@ -134,20 +134,23 @@ class PromotionController extends Controller
             'product_ids' => ['required', 'array', 'min:1', 'max:2'],
             'product_ids.*' => ['required', 'integer', 'distinct', 'exists:products,id'],
             'tagline' => ['nullable', 'string', 'max:80'],
-            'promo_price' => ['nullable', 'integer', 'min:'.$minProductPrice, 'max:10000000'],
+            'discounts' => ['nullable', 'array'],
+            'discounts.*.discount_type' => ['nullable', 'in:none,real_discount,markup_discount'],
+            'discounts.*.promo_price' => ['nullable', 'integer', 'min:1', 'max:100000000'],
+            'discounts.*.markup_percentage' => ['nullable', 'integer', 'min:1'],
         ], [
             'product_ids.required' => 'Pilih minimal 1 produk untuk dipromosikan.',
             'product_ids.min' => 'Pilih minimal 1 produk untuk dipromosikan.',
             'product_ids.max' => 'Maksimal 2 produk dapat dipilih sekaligus.',
             'product_ids.*.distinct' => 'Produk yang dipilih tidak boleh sama.',
             'tagline.max' => 'Tagline promosi maksimal 80 karakter.',
-            'promo_price.integer' => 'Harga promo harus berupa angka bulat.',
-            'promo_price.min' => 'Harga promo wajib minimal Rp'.number_format($minProductPrice, 0, ',', '.').'.',
+            'discounts.*.discount_type.in' => 'Mode diskon promosi tidak valid.',
+            'discounts.*.promo_price.integer' => 'Harga diskon harus berupa angka bulat.',
+            'discounts.*.markup_percentage.integer' => 'Persentase kenaikan harus berupa angka bulat.',
+            'discounts.*.markup_percentage.min' => 'Persentase kenaikan minimal 1%.',
         ]);
 
-        $promoPrice = isset($data['promo_price']) && $data['promo_price'] !== ''
-            ? (int) $data['promo_price']
-            : null;
+        $rawDiscounts = is_array($data['discounts'] ?? null) ? $data['discounts'] : [];
 
         $productIds = array_values(array_unique(array_map('intval', $data['product_ids'])));
         $requestedCount = count($productIds);
@@ -166,6 +169,7 @@ class PromotionController extends Controller
             ], 422);
         }
 
+        $discountPlan = [];
         foreach ($products as $product) {
             $isOutOfStock = $product->is_preorder
                 ? (int) $product->quota <= 0
@@ -180,11 +184,54 @@ class PromotionController extends Controller
                 ], 422);
             }
 
-            if ($promoPrice !== null && $promoPrice >= (int) $product->price) {
-                return response()->json([
-                    'ok' => false,
-                    'message' => 'Harga promo harus lebih rendah dari harga normal produk.',
-                ], 422);
+            $cfg = $rawDiscounts[(string) $product->id] ?? $rawDiscounts[$product->id] ?? [];
+            $mode = (string) ($cfg['discount_type'] ?? 'none');
+            if (! in_array($mode, ['none', 'real_discount', 'markup_discount'], true)) {
+                $mode = 'none';
+            }
+
+            if ($mode === 'real_discount') {
+                $pPrice = isset($cfg['promo_price']) && $cfg['promo_price'] !== '' ? (int) $cfg['promo_price'] : null;
+                if ((int) $product->price <= $minProductPrice) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => "Produk \"{$product->name}\" (harga normal ".rp($product->price).") tidak memenuhi syarat Diskon Beneran karena harga diskon wajib minimal ".rp($minProductPrice).'.',
+                    ], 422);
+                }
+                if ($pPrice === null || $pPrice < $minProductPrice || $pPrice >= (int) $product->price) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => "Harga Diskon untuk \"{$product->name}\" wajib minimal ".rp($minProductPrice).' dan lebih murah dari harga normal ('.rp($product->price).').',
+                    ], 422);
+                }
+                $discountPlan[$product->id] = [
+                    'discount_type' => 'real_discount',
+                    'promo_price' => $pPrice,
+                    'markup_percentage' => null,
+                    'display_original_price' => null,
+                ];
+            } elseif ($mode === 'markup_discount') {
+                $pct = isset($cfg['markup_percentage']) && $cfg['markup_percentage'] !== '' ? (int) $cfg['markup_percentage'] : 0;
+                if ($pct < 1) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => "Persentase kenaikan untuk \"{$product->name}\" minimal 1%.",
+                    ], 422);
+                }
+                $displayOriginal = (int) round((int) $product->price * (1 + ($pct / 100)));
+                $discountPlan[$product->id] = [
+                    'discount_type' => 'markup_discount',
+                    'promo_price' => null,
+                    'markup_percentage' => $pct,
+                    'display_original_price' => $displayOriginal,
+                ];
+            } else {
+                $discountPlan[$product->id] = [
+                    'discount_type' => 'none',
+                    'promo_price' => null,
+                    'markup_percentage' => null,
+                    'display_original_price' => null,
+                ];
             }
         }
 
@@ -193,7 +240,7 @@ class PromotionController extends Controller
         $midtransOrderId = null;
 
         /** @var \Illuminate\Support\Collection<int, Promotion>|null $createdPromotions */
-        $createdPromotions = DB::transaction(function () use ($store, $products, $productIds, $requestedCount, $data, $promoPrice, $today, &$errorMessage, &$midtransOrderId) {
+        $createdPromotions = DB::transaction(function () use ($store, $products, $productIds, $requestedCount, $data, $discountPlan, $today, &$errorMessage, &$midtransOrderId) {
             $package = PromotionPackage::where('slug', PromotionPackage::SLUG_ALL_IN_ONE)
                 ->lockForUpdate()
                 ->first();
@@ -256,13 +303,22 @@ class PromotionController extends Controller
 
             $rows = collect();
             foreach ($products as $product) {
+                $plan = $discountPlan[$product->id] ?? [
+                    'discount_type' => 'none',
+                    'promo_price' => null,
+                    'markup_percentage' => null,
+                    'display_original_price' => null,
+                ];
                 $rows->push(Promotion::create([
                     'store_id' => $store->id,
                     'product_id' => $product->id,
                     'promotion_package_id' => $package->id,
                     'promo_date' => $today,
                     'price_paid' => (int) $package->price,
-                    'promo_price' => $promoPrice,
+                    'discount_type' => $plan['discount_type'],
+                    'promo_price' => $plan['promo_price'],
+                    'markup_percentage' => $plan['markup_percentage'],
+                    'display_original_price' => $plan['display_original_price'],
                     'tagline' => $tagline,
                     'payment_status' => 'unpaid',
                     'midtrans_order_id' => $midtransOrderId,

@@ -55,6 +55,8 @@
           $bImg = $bGallery[0] ?? null;
           $bTagline = trim((string) ($banner->tagline ?? ''));
           $bHasPromoPrice = $banner->hasValidPromoPrice((int) ($bProd->price ?? 0));
+          $bStrikePrice = $banner->displayOriginalPrice((int) ($bProd->price ?? 0));
+          $bSellPrice = $banner->effectiveSellingPrice((int) ($bProd->price ?? 0));
           $bDiscountPct = $bHasPromoPrice ? $banner->discountPercentage((int) ($bProd->price ?? 0)) : 0;
         @endphp
         <div class="fc-hero-slide fc-hero-slide--promo">
@@ -72,8 +74,8 @@
               <span class="fc-hero-promo-store">{{ $bProd->store?->name ?? 'Toko Kampus' }}</span>
               <span aria-hidden="true">·</span>
               @if ($bHasPromoPrice)
-                <span class="fc-hero-promo-strike">{{ rp($bProd->price) }}</span>
-                <strong class="fc-hero-promo-price">{{ rp($banner->promo_price) }}</strong>
+                <span class="fc-hero-promo-strike">{{ rp($bStrikePrice) }}</span>
+                <strong class="fc-hero-promo-price">{{ rp($bSellPrice) }}</strong>
                 <span class="fc-hero-discount-pill">-{{ $bDiscountPct }}%</span>
               @else
                 <strong class="fc-hero-promo-price">{{ rp($bProd->price) }}</strong>

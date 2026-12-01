@@ -32,7 +32,10 @@ class Promotion extends Model
         'promotion_package_id',
         'promo_date',
         'price_paid',
+        'discount_type',
         'promo_price',
+        'markup_percentage',
+        'display_original_price',
         'tagline',
         'payment_status',
         'midtrans_order_id',
@@ -49,6 +52,8 @@ class Promotion extends Model
             'promo_date' => 'date',
             'price_paid' => 'integer',
             'promo_price' => 'integer',
+            'markup_percentage' => 'integer',
+            'display_original_price' => 'integer',
             'approved_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
@@ -94,16 +99,64 @@ class Promotion extends Model
         return $this->belongsTo(PromotionPackage::class, 'promotion_package_id');
     }
 
+    public function resolvedDiscountType(): string
+    {
+        if (in_array($this->discount_type, ['none', 'real_discount', 'markup_discount'], true)) {
+            return (string) $this->discount_type;
+        }
+
+        return $this->promo_price !== null ? 'real_discount' : 'none';
+    }
+
     public function hasValidPromoPrice(?int $normalPrice = null): bool
     {
         $minPrice = (int) config('foodiecampus.min_product_price', 5000);
-        $promoPrice = $this->promo_price !== null ? (int) $this->promo_price : null;
         $basePrice = $normalPrice ?? (int) ($this->product?->price ?? 0);
+        $type = $this->resolvedDiscountType();
 
-        return $promoPrice !== null
-            && $promoPrice >= $minPrice
-            && $basePrice > 0
-            && $promoPrice < $basePrice;
+        if ($type === 'real_discount') {
+            $promoPrice = $this->promo_price !== null ? (int) $this->promo_price : null;
+
+            return $promoPrice !== null
+                && $promoPrice >= $minPrice
+                && $basePrice > 0
+                && $promoPrice < $basePrice;
+        }
+
+        if ($type === 'markup_discount') {
+            $pct = (int) ($this->markup_percentage ?? 0);
+            $strikePrice = $this->display_original_price !== null
+                ? (int) $this->display_original_price
+                : ($basePrice > 0 && $pct >= 1 ? (int) round($basePrice * (1 + ($pct / 100))) : 0);
+
+            return $pct >= 1 && $basePrice > 0 && $strikePrice > $basePrice;
+        }
+
+        return false;
+    }
+
+    public function effectiveSellingPrice(?int $normalPrice = null): int
+    {
+        $basePrice = $normalPrice ?? (int) ($this->product?->price ?? 0);
+        if ($this->resolvedDiscountType() === 'real_discount' && $this->hasValidPromoPrice($basePrice)) {
+            return (int) $this->promo_price;
+        }
+
+        return $basePrice;
+    }
+
+    public function displayOriginalPrice(?int $normalPrice = null): int
+    {
+        $basePrice = $normalPrice ?? (int) ($this->product?->price ?? 0);
+        if ($this->resolvedDiscountType() === 'markup_discount' && $this->hasValidPromoPrice($basePrice)) {
+            $pct = (int) ($this->markup_percentage ?? 0);
+
+            return $this->display_original_price !== null
+                ? (int) $this->display_original_price
+                : (int) round($basePrice * (1 + ($pct / 100)));
+        }
+
+        return $basePrice;
     }
 
     public function discountPercentage(?int $normalPrice = null): int
@@ -113,6 +166,12 @@ class Promotion extends Model
             return 0;
         }
 
-        return max(1, min(99, (int) round((($basePrice - (int) $this->promo_price) / $basePrice) * 100)));
+        $strike = $this->displayOriginalPrice($basePrice);
+        $sell = $this->effectiveSellingPrice($basePrice);
+        if ($strike <= 0 || $sell >= $strike) {
+            return 0;
+        }
+
+        return max(1, min(99, (int) round((($strike - $sell) / $strike) * 100)));
     }
 }

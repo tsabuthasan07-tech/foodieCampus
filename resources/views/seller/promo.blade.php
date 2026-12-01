@@ -142,10 +142,17 @@
                   <div>
                     <div class="cell-main">{{ $pr->product?->name ?? 'Produk dihapus' }}</div>
                     @if ($pr->hasValidPromoPrice())
+                      @php
+                        $prType = $pr->resolvedDiscountType();
+                        $prStrike = $pr->displayOriginalPrice();
+                        $prSell = $pr->effectiveSellingPrice();
+                        $prPct = $pr->discountPercentage();
+                      @endphp
                       <div class="fc-inline-promo-price mt-4">
-                        <span class="fc-price-strike">{{ rp($pr->product->price) }}</span>
-                        <strong class="fc-price-promo">{{ rp($pr->promo_price) }}</strong>
-                        <span class="fc-discount-pill">-{{ $pr->discountPercentage() }}%</span>
+                        <span class="fc-price-strike">{{ rp($prStrike) }}</span>
+                        <strong class="fc-price-promo">{{ rp($prSell) }}</strong>
+                        <span class="fc-discount-pill">-{{ $prPct }}%</span>
+                        <span class="tiny muted">{{ $prType === 'markup_discount' ? '(Harga Dinaikkan +'.$pr->markup_percentage.'%)' : '(Diskon Beneran)' }}</span>
                       </div>
                     @endif
                     @if ($pr->tagline)
@@ -217,25 +224,71 @@
         <span class="badge badge--ready" id="fc-selected-count">0 / {{ $maxSelectable }} dipilih</span>
       </div>
 
-      <form id="fc-promo-book-form" class="stack" style="gap:14px">
+      @php
+        $minProductPrice = (int) config('foodiecampus.min_product_price', 5000);
+        $commRate = \App\Models\Order::sellerCommissionRate();
+      @endphp
+
+      <form id="fc-promo-book-form" class="stack" style="gap:14px" data-min-price="{{ $minProductPrice }}" data-rate="{{ $commRate }}">
         <div class="fc-promo-pick-list" id="fc-promo-pick-list">
           @foreach ($eligibleProducts as $ep)
             @php
               $epThumb = ($ep->gallery_images)[0] ?? null;
+              $epPrice = (int) $ep->price;
+              $canRealDiscount = $epPrice > $minProductPrice;
             @endphp
-            <label class="fc-promo-pick-item" data-pick-card>
-              <input type="checkbox" name="product_ids[]" value="{{ $ep->id }}" data-pick-cb data-price="{{ (int) $ep->price }}" data-name="{{ $ep->name }}">
-              <span class="fc-promo-pick-check" aria-hidden="true">✓</span>
-              @if ($epThumb)
-                <img src="{{ $epThumb }}" alt="{{ $ep->name }}" class="fc-promo-pick-thumb">
-              @else
-                <div class="thumb g1 fc-promo-pick-thumb"><span class="fc-thumb-fallback-icon" aria-hidden="true">{{ icon('box', 16) }}</span></div>
-              @endif
-              <div style="min-width:0;flex:1">
-                <div class="small strong" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $ep->name }}</div>
-                <div class="tiny muted">{{ rp($ep->price) }} · {{ $ep->is_preorder ? 'Pre-Order' : 'Ready Stock' }}</div>
+            <div class="fc-promo-pick-wrap" data-pick-wrap data-product-id="{{ $ep->id }}" data-price="{{ $epPrice }}" data-name="{{ $ep->name }}">
+              <label class="fc-promo-pick-item" data-pick-card>
+                <input type="checkbox" name="product_ids[]" value="{{ $ep->id }}" data-pick-cb data-price="{{ $epPrice }}" data-name="{{ $ep->name }}">
+                <span class="fc-promo-pick-check" aria-hidden="true">✓</span>
+                @if ($epThumb)
+                  <img src="{{ $epThumb }}" alt="{{ $ep->name }}" class="fc-promo-pick-thumb">
+                @else
+                  <div class="thumb g1 fc-promo-pick-thumb"><span class="fc-thumb-fallback-icon" aria-hidden="true">{{ icon('box', 16) }}</span></div>
+                @endif
+                <div style="min-width:0;flex:1">
+                  <div class="small strong" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $ep->name }}</div>
+                  <div class="tiny muted">{{ rp($epPrice) }} · {{ $ep->is_preorder ? 'Pre-Order' : 'Ready Stock' }}</div>
+                </div>
+              </label>
+
+              {{-- Panel Pengaturan Diskon Independen Per Produk --}}
+              <div class="fc-promo-item-cfg" data-discount-panel hidden>
+                <div class="tiny strong" style="color:#0F172A;margin-bottom:6px">Pengaturan Diskon Promosi — {{ $ep->name }}</div>
+                <div class="fc-promo-mode-pills" role="radiogroup" aria-label="Mode diskon {{ $ep->name }}">
+                  <label class="fc-promo-mode-pill is-active">
+                    <input type="radio" name="discount_mode_{{ $ep->id }}" value="none" checked data-mode-radio>
+                    <span>Tanpa Diskon</span>
+                  </label>
+                  <label class="fc-promo-mode-pill">
+                    <input type="radio" name="discount_mode_{{ $ep->id }}" value="real_discount" data-mode-radio>
+                    <span>Diskon Beneran</span>
+                  </label>
+                  <label class="fc-promo-mode-pill">
+                    <input type="radio" name="discount_mode_{{ $ep->id }}" value="markup_discount" data-mode-radio>
+                    <span>Harga Dinaikkan</span>
+                  </label>
+                </div>
+
+                <div class="mt-8" data-real-box hidden>
+                  @if ($canRealDiscount)
+                    <label class="tiny muted" for="promo-real-{{ $ep->id }}" style="display:block;margin-bottom:4px">Harga Diskon (Rp) · min. {{ rp($minProductPrice) }} &amp; &lt; {{ rp($epPrice) }}</label>
+                    <input class="input fc-bank-input" id="promo-real-{{ $ep->id }}" type="number" min="{{ $minProductPrice }}" max="{{ $epPrice - 1 }}" placeholder="Contoh: {{ max($minProductPrice, $epPrice - 2000) }}" data-real-input>
+                  @else
+                    <div class="fc-promo-cfg-warn">
+                      Produk dengan harga normal {{ rp($epPrice) }} (≤ {{ rp($minProductPrice) }}) tidak memenuhi syarat Diskon Beneran. Gunakan Tanpa Diskon atau Harga Dinaikkan.
+                    </div>
+                  @endif
+                </div>
+
+                <div class="mt-8" data-markup-box hidden>
+                  <label class="tiny muted" for="promo-markup-{{ $ep->id }}" style="display:block;margin-bottom:4px">Persentase Kenaikan (%) · minimal 1% (bebas)</label>
+                  <input class="input fc-bank-input" id="promo-markup-{{ $ep->id }}" type="number" min="1" placeholder="Contoh: 25" data-markup-input>
+                </div>
+
+                <div class="fc-price-sim-card mt-8" data-item-preview></div>
               </div>
-            </label>
+            </div>
           @endforeach
         </div>
 
@@ -243,19 +296,6 @@
           <label class="label" for="promo-tagline">Tagline Promosi (Opsional)</label>
           <input class="input fc-bank-input" id="promo-tagline" name="tagline" type="text" maxlength="80" placeholder="Contoh: Hangat baru matang, stok terbatas!">
           <div class="hint">Maksimal 80 karakter. Tampil di Homepage Banner sorotan pembeli.</div>
-        </div>
-
-        @php
-          $minProductPrice = (int) config('foodiecampus.min_product_price', 5000);
-          $commRate = \App\Models\Order::sellerCommissionRate();
-        @endphp
-        <div class="field">
-          <label class="label" for="promo-price-input">Harga Promo / Diskon (Rp) (Opsional)</label>
-          <input class="input fc-bank-input" id="promo-price-input" name="promo_price" type="number" min="{{ $minProductPrice }}" placeholder="Kosongkan jika tetap pakai harga normal">
-          <div class="hint">Opsional. Minimal {{ rp($minProductPrice) }} dan harus lebih murah dari harga normal. Otomatis kembali ke harga normal setelah promosi selesai.</div>
-          <div id="fc-promo-price-preview" class="fc-price-sim-card mt-8" data-min-price="{{ $minProductPrice }}" data-rate="{{ $commRate }}">
-            <div class="tiny muted">Pilih produk di atas untuk melihat simulasi harga tayang &amp; estimasi terima bersih.</div>
-          </div>
         </div>
 
         <div class="fc-promo-total-bar">
@@ -301,13 +341,11 @@
       var totalDisplay = document.getElementById('fc-promo-total-display');
       var totalNote = document.getElementById('fc-promo-total-note');
       var taglineInput = document.getElementById('promo-tagline');
-      var promoPriceInput = document.getElementById('promo-price-input');
-      var promoPreviewEl = document.getElementById('fc-promo-price-preview');
       var submitBtn = document.getElementById('fc-promo-submit-btn');
       var toastEl = document.getElementById('fc-promo-toast');
-      var minPromoPrice = parseInt(promoPreviewEl?.getAttribute('data-min-price') || '5000', 10) || 5000;
-      var commRate = parseFloat(promoPreviewEl?.getAttribute('data-rate') || '0.05') || 0.05;
-      var promoPriceValid = true;
+      var minPromoPrice = parseInt(form?.getAttribute('data-min-price') || '5000', 10) || 5000;
+      var commRate = parseFloat(form?.getAttribute('data-rate') || '0.05') || 0.05;
+      var allDiscountsValid = true;
 
       var toastTimer = null;
       function showToast(msg, ok) {
@@ -334,78 +372,124 @@
         return ids;
       }
 
-      function getCheckedProducts() {
-        if (!pickList) return [];
-        var list = [];
-        pickList.querySelectorAll('[data-pick-cb]:checked').forEach(function (cb) {
-          list.push({
-            id: parseInt(cb.value, 10),
-            price: parseInt(cb.getAttribute('data-price') || '0', 10),
-            name: cb.getAttribute('data-name') || 'Produk'
-          });
+      function syncWrapDiscountUI(wrap) {
+        var basePrice = parseInt(wrap.getAttribute('data-price') || '0', 10) || 0;
+        var cb = wrap.querySelector('[data-pick-cb]');
+        var panel = wrap.querySelector('[data-discount-panel]');
+        if (!cb || !panel) return { valid: true, payload: null };
+
+        panel.hidden = !cb.checked;
+        if (!cb.checked) {
+          return { valid: true, payload: null };
+        }
+
+        var checkedRadio = wrap.querySelector('[data-mode-radio]:checked');
+        var mode = checkedRadio ? checkedRadio.value : 'none';
+
+        wrap.querySelectorAll('.fc-promo-mode-pill').forEach(function (pill) {
+          var r = pill.querySelector('[data-mode-radio]');
+          pill.classList.toggle('is-active', Boolean(r && r.checked));
         });
-        return list;
+
+        var realBox = wrap.querySelector('[data-real-box]');
+        var markupBox = wrap.querySelector('[data-markup-box]');
+        var realInput = wrap.querySelector('[data-real-input]');
+        var markupInput = wrap.querySelector('[data-markup-input]');
+        var previewEl = wrap.querySelector('[data-item-preview]');
+
+        if (realBox) realBox.hidden = mode !== 'real_discount';
+        if (markupBox) markupBox.hidden = mode !== 'markup_discount';
+
+        var valid = true;
+        var payload = { discount_type: mode, promo_price: null, markup_percentage: null };
+
+        if (mode === 'none') {
+          var commNone = Math.round(basePrice * commRate);
+          var netNone = Math.max(0, basePrice - commNone);
+          if (previewEl) {
+            previewEl.innerHTML =
+              '<div style="font-size:12px;color:#334155;line-height:1.5">Harga jual aktif: <strong>' + formatRp(basePrice) + '</strong> (harga normal)</div>' +
+              '<div style="font-size:12px;color:#475569;margin-top:2px">Komisi 5%: <strong style="color:#DC2626">−' + formatRp(commNone) + '</strong> · Estimasi diterima bersih: <strong style="color:#047857">' + formatRp(netNone) + '</strong></div>';
+          }
+          return { valid: true, payload: payload };
+        }
+
+        if (mode === 'real_discount') {
+          if (basePrice <= minPromoPrice || !realInput) {
+            valid = false;
+            if (previewEl) {
+              previewEl.innerHTML = '<div class="fc-promo-cfg-warn">Produk dengan harga ≤ ' + formatRp(minPromoPrice) + ' tidak memenuhi syarat Diskon Beneran.</div>';
+            }
+            return { valid: false, payload: payload };
+          }
+          var rawReal = String(realInput.value || '').trim();
+          var promoVal = rawReal !== '' ? parseInt(rawReal, 10) : NaN;
+          if (isNaN(promoVal) || promoVal < minPromoPrice || promoVal >= basePrice) {
+            valid = false;
+            if (previewEl) {
+              previewEl.innerHTML = '<div class="fc-promo-cfg-warn">Masukkan Harga Diskon minimal ' + formatRp(minPromoPrice) + ' dan lebih murah dari ' + formatRp(basePrice) + '.</div>';
+            }
+            return { valid: false, payload: payload };
+          }
+          payload.promo_price = promoVal;
+          var pctReal = Math.max(1, Math.min(99, Math.round(((basePrice - promoVal) / basePrice) * 100)));
+          var commReal = Math.round(promoVal * commRate);
+          var netReal = Math.max(0, promoVal - commReal);
+          if (previewEl) {
+            previewEl.innerHTML =
+              '<div class="fc-inline-promo-price" style="margin-bottom:4px">' +
+                '<span class="fc-price-strike">' + formatRp(basePrice) + '</span>' +
+                '<strong class="fc-price-promo">' + formatRp(promoVal) + '</strong>' +
+                '<span class="fc-discount-pill">-' + pctReal + '%</span>' +
+              '</div>' +
+              '<div style="font-size:12px;color:#475569">Komisi 5%: <strong style="color:#DC2626">−' + formatRp(commReal) + '</strong> · Estimasi diterima bersih: <strong style="color:#047857">' + formatRp(netReal) + '</strong></div>';
+          }
+          return { valid: true, payload: payload };
+        }
+
+        if (mode === 'markup_discount') {
+          var rawPct = markupInput ? String(markupInput.value || '').trim() : '';
+          var pctVal = rawPct !== '' ? parseInt(rawPct, 10) : NaN;
+          if (isNaN(pctVal) || pctVal < 1) {
+            valid = false;
+            if (previewEl) {
+              previewEl.innerHTML = '<div class="fc-promo-cfg-warn">Masukkan Persentase Kenaikan minimal 1%.</div>';
+            }
+            return { valid: false, payload: payload };
+          }
+          payload.markup_percentage = pctVal;
+          var strikeVal = Math.round(basePrice * (1 + (pctVal / 100)));
+          var pctBadge = Math.max(1, Math.min(99, Math.round(((strikeVal - basePrice) / strikeVal) * 100)));
+          var commMarkup = Math.round(basePrice * commRate);
+          var netMarkup = Math.max(0, basePrice - commMarkup);
+          if (previewEl) {
+            previewEl.innerHTML =
+              '<div class="fc-inline-promo-price" style="margin-bottom:4px">' +
+                '<span class="fc-price-strike">' + formatRp(strikeVal) + '</span>' +
+                '<strong class="fc-price-promo">' + formatRp(basePrice) + '</strong>' +
+                '<span class="fc-discount-pill">-' + pctBadge + '%</span>' +
+              '</div>' +
+              '<div style="font-size:12px;color:#475569">Harga jual aktif tetap ' + formatRp(basePrice) + ' · Komisi 5%: <strong style="color:#DC2626">−' + formatRp(commMarkup) + '</strong> · Estimasi diterima bersih: <strong style="color:#047857">' + formatRp(netMarkup) + '</strong></div>';
+          }
+          return { valid: true, payload: payload };
+        }
+
+        return { valid: valid, payload: payload };
       }
 
-      function escapeHtml(s) {
-        return String(s || '').replace(/[&<>"']/g, function (c) {
-          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      function collectDiscountsPayload() {
+        var discounts = {};
+        var valid = true;
+        if (!pickList) return { valid: true, discounts: discounts };
+        pickList.querySelectorAll('[data-pick-wrap]').forEach(function (wrap) {
+          var pid = wrap.getAttribute('data-product-id');
+          var res = syncWrapDiscountUI(wrap);
+          if (!res.valid) valid = false;
+          if (res.payload && pid) {
+            discounts[pid] = res.payload;
+          }
         });
-      }
-
-      function syncPromoPricePreview() {
-        var selected = getCheckedProducts();
-        var raw = promoPriceInput ? String(promoPriceInput.value || '').trim() : '';
-        var hasVal = raw !== '';
-        var parsed = hasVal ? parseInt(raw, 10) : null;
-
-        if (!promoPreviewEl) {
-          promoPriceValid = true;
-          return;
-        }
-
-        if (!selected.length) {
-          promoPriceValid = true;
-          promoPreviewEl.innerHTML = '<div class="tiny muted">Pilih produk di atas untuk melihat simulasi harga tayang &amp; estimasi terima bersih.</div>';
-          return;
-        }
-
-        if (!hasVal) {
-          promoPriceValid = true;
-          var htmlNormal = selected.map(function (item) {
-            var comm = Math.round(item.price * commRate);
-            var net = Math.max(0, item.price - comm);
-            var prefix = selected.length > 1 ? '<strong style="color:#0F172A">' + escapeHtml(item.name) + ':</strong> ' : '';
-            return '<div style="font-size:12px;color:#334155;line-height:1.5">' + prefix +
-              'Harga tayang: <strong>' + formatRp(item.price) + '</strong> (harga normal) · Estimasi terima bersih (setelah komisi 5%): <strong style="color:#047857">' + formatRp(net) + '</strong></div>';
-          }).join('<div style="height:6px"></div>');
-          promoPreviewEl.innerHTML = htmlNormal;
-          return;
-        }
-
-        var invalid = isNaN(parsed) || parsed < minPromoPrice || selected.some(function (item) { return parsed >= item.price; });
-        if (invalid) {
-          promoPriceValid = false;
-          promoPreviewEl.innerHTML = '<div style="padding:8px 10px;border-radius:10px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:12px;font-weight:700">' +
-            '⚠ Harga promo wajib minimal ' + formatRp(minPromoPrice) + ' dan lebih murah dari harga normal.</div>';
-          return;
-        }
-
-        promoPriceValid = true;
-        var comm = Math.round(parsed * commRate);
-        var net = Math.max(0, parsed - comm);
-        var htmlPromo = selected.map(function (item) {
-          var pct = Math.max(1, Math.min(99, Math.round(((item.price - parsed) / item.price) * 100)));
-          var prefix = selected.length > 1 ? '<div class="tiny strong" style="color:#0F172A;margin-bottom:2px">' + escapeHtml(item.name) + '</div>' : '';
-          return prefix +
-            '<div class="fc-inline-promo-price" style="margin-bottom:4px">' +
-              '<span class="fc-price-strike">' + formatRp(item.price) + '</span>' +
-              '<strong class="fc-price-promo">' + formatRp(parsed) + '</strong>' +
-              '<span class="fc-discount-pill">-' + pct + '%</span>' +
-            '</div>' +
-            '<div style="font-size:12px;color:#475569">Komisi 5%: <strong style="color:#DC2626">−' + formatRp(comm) + '</strong> · Estimasi diterima bersih: <strong style="color:#047857">' + formatRp(net) + '</strong></div>';
-        }).join('<div class="fc-price-sim-div"></div>');
-        promoPreviewEl.innerHTML = htmlPromo;
+        return { valid: valid, discounts: discounts };
       }
 
       function syncSelectionUI() {
@@ -430,8 +514,9 @@
             ? (count + ' produk × ' + formatRp(unitPrice))
             : 'Pilih minimal 1 produk';
         }
-        syncPromoPricePreview();
-        if (submitBtn) submitBtn.disabled = count === 0 || !promoPriceValid;
+        var res = collectDiscountsPayload();
+        allDiscountsValid = res.valid;
+        if (submitBtn) submitBtn.disabled = count === 0 || !allDiscountsValid;
       }
 
       function verifyPromoPayment(verifyUrl, opts) {
@@ -511,9 +596,10 @@
             cb.checked = false;
             cb.disabled = false;
           });
+          pickList.querySelectorAll('[data-mode-radio][value="none"]').forEach(function (r) { r.checked = true; });
+          pickList.querySelectorAll('[data-real-input], [data-markup-input]').forEach(function (inp) { inp.value = ''; });
         }
         if (taglineInput) taglineInput.value = '';
-        if (promoPriceInput) promoPriceInput.value = '';
         syncSelectionUI();
         modal.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -533,10 +619,7 @@
 
       if (pickList) {
         pickList.addEventListener('change', syncSelectionUI);
-      }
-      if (promoPriceInput) {
-        promoPriceInput.addEventListener('input', syncSelectionUI);
-        promoPriceInput.addEventListener('change', syncSelectionUI);
+        pickList.addEventListener('input', syncSelectionUI);
       }
 
       document.addEventListener('click', function (e) {
@@ -555,13 +638,11 @@
             return;
           }
 
-          if (!promoPriceValid) {
-            showToast('Harga promo wajib minimal ' + formatRp(minPromoPrice) + ' dan lebih murah dari harga normal.', false);
+          var collected = collectDiscountsPayload();
+          if (!collected.valid) {
+            showToast('Periksa kembali pengaturan diskon pada produk yang dipilih.', false);
             return;
           }
-
-          var rawPromoPrice = promoPriceInput ? String(promoPriceInput.value || '').trim() : '';
-          var promoPriceVal = rawPromoPrice !== '' ? parseInt(rawPromoPrice, 10) : null;
 
           var origLabel = submitBtn.textContent;
           submitBtn.disabled = true;
@@ -577,7 +658,7 @@
             body: JSON.stringify({
               product_ids: ids,
               tagline: taglineInput ? taglineInput.value.trim() : '',
-              promo_price: promoPriceVal
+              discounts: collected.discounts
             })
           })
             .then(function (r) {

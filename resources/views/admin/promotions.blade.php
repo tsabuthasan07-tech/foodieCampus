@@ -152,13 +152,23 @@
                 </div>
 
                 @if ($pr->hasValidPromoPrice())
+                  @php
+                    $prType = $pr->resolvedDiscountType();
+                    $prStrike = $pr->displayOriginalPrice();
+                    $prSell = $pr->effectiveSellingPrice();
+                    $prPct = $pr->discountPercentage();
+                  @endphp
                   <div class="fc-inline-promo-price mt-6">
-                    <span class="tiny muted" style="font-weight:600">Harga Promo:</span>
-                    <span class="fc-price-strike">{{ rp($pr->product->price) }}</span>
+                    <span class="tiny muted" style="font-weight:600">
+                      {{ $prType === 'markup_discount' ? 'Harga Dinaikkan (+'.$pr->markup_percentage.'%):' : 'Diskon Beneran:' }}
+                    </span>
+                    <span class="fc-price-strike">{{ rp($prStrike) }}</span>
                     <span class="tiny muted">→</span>
-                    <strong class="fc-price-promo">{{ rp($pr->promo_price) }}</strong>
-                    <span class="fc-discount-pill">-{{ $pr->discountPercentage() }}%</span>
+                    <strong class="fc-price-promo">{{ rp($prSell) }}</strong>
+                    <span class="fc-discount-pill">-{{ $prPct }}%</span>
                   </div>
+                @else
+                  <div class="tiny muted mt-4">Mode diskon: Tanpa Diskon (harga normal {{ rp($pr->product?->price ?? 0) }})</div>
                 @endif
 
                 @if ($cleanTagline !== '')
