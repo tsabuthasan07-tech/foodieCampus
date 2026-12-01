@@ -26,6 +26,7 @@ class User extends Authenticatable
         'prodi',
         'phone',
         'role',
+        'email_verified_at',
         'is_verified',
         'seller_verification_status',
         'seller_rejection_note',

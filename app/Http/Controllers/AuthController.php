@@ -168,11 +168,12 @@ class AuthController extends Controller
             ]);
         }
 
-        $user->update([
+        $user->forceFill([
+            'email_verified_at' => $user->email_verified_at ?? now(),
+            'is_verified' => true,
             'otp_code' => null,
             'otp_expires_at' => null,
-            'email_verified_at' => $user->email_verified_at ?? now(),
-        ]);
+        ])->save();
 
         $remember = (bool) $request->session()->pull('otp_remember', false);
         $request->session()->forget('otp_user_id');
