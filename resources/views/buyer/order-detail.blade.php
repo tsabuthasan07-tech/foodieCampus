@@ -63,7 +63,7 @@
               @csrf
               <button type="submit" class="fc-btn-success btn--block">{{ icon('check', 16) }} Pesanan Diterima</button>
             </form>
-            <button type="button" class="fc-btn-danger-soft" onclick="document.getElementById('fc-open-dispute-modal')?.click();">
+            <button type="button" class="fc-btn-warning" onclick="document.getElementById('fc-open-dispute-modal')?.click();">
               {{ icon('alert', 15) }} Laporkan Masalah
             </button>
           </div>

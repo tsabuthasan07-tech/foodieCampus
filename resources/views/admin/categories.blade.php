@@ -8,7 +8,7 @@
     <div class="card-body"><div class="list">
       @forelse ($categories as $c)
         <div class="list-item">
-          <div class="list-item__icon" style="background:var(--orange-50);color:var(--orange-600)">{{ icon('tag', 16) }}</div>
+          <div class="list-item__icon" style="background:var(--orange-50);color:var(--orange-600)">{{ category_icon($c['name']) }}</div>
           <div class="grow"><div class="small strong">{{ $c['name'] }}</div><div class="tiny muted">{{ $c['count'] }} produk aktif</div></div>
           <span class="badge {{ $c['active'] ? 'badge--green' : 'badge--gray' }}">{{ $c['active'] ? 'Aktif' : 'Nonaktif' }}</span>
         </div>

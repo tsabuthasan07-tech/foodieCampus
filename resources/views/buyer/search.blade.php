@@ -14,7 +14,7 @@
 
   <div class="chips mt-12">
     @foreach ($categories as $c)
-      <a class="chip {{ $cat === $c ? 'active' : '' }}" href="{{ route('buyer.search', array_filter(['cat' => $c === 'Semua' ? null : $c, 'q' => $q])) }}">{{ $c }}</a>
+      <a class="chip {{ $cat === $c ? 'active' : '' }}" href="{{ route('buyer.search', array_filter(['cat' => $c === 'Semua' ? null : $c, 'q' => $q])) }}">{{ category_icon($c) }}<span>{{ $c }}</span></a>
     @endforeach
   </div>
 

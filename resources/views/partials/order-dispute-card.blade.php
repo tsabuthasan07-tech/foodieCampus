@@ -90,7 +90,7 @@
     @if ((int) $o['status'] === 3 && ! empty($o['dispute_deadline_label']))
       <div class="tiny muted mt-12">Batas akhir pengajuan laporan: <b>{{ $o['dispute_deadline_label'] }}</b></div>
     @endif
-    <button type="button" class="fc-btn-danger-soft btn--block mt-16" id="fc-open-dispute-modal">
+    <button type="button" class="fc-btn-warning btn--block mt-16" id="fc-open-dispute-modal">
       {{ icon('alert', 15) }} Laporkan Masalah
     </button>
   @elseif (! $hasOpenDispute && ! $latest)
