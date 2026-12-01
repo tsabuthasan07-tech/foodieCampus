@@ -1,27 +1,28 @@
 @props(['p'])
 @php
-  $hasVariants = (int) ($p['option_groups_count'] ?? 0) > 0;
   $isPo = (bool) ($p['is_preorder'] ?? false);
   $quota = (int) ($p['quota'] ?? 0);
-  $totalQuota = max($quota, (int) ($p['totalQuota'] ?? 0));
-  $quotaPct = $totalQuota > 0 ? (int) round(($quota / $totalQuota) * 100) : 0;
-  $barColor = ($quota <= 0 || $quotaPct <= 25)
-      ? '#EF4444'
-      : 'linear-gradient(90deg, #FB923C 0%, #EA580C 100%)';
-
-  $readyQty = (int) ($p['ready_stock_qty'] ?? 0);
-  $isReadyLimited = (bool) ($p['is_ready_limited'] ?? false);
   $isSoldOut = (bool) ($p['is_sold_out'] ?? false);
   $poSoldOut = $isPo && $quota <= 0;
-  $showPoLowAlert = (bool) ($p['show_low_stock_alert'] ?? false);
+  $storeIsOpen = (bool) ($p['store_is_open'] ?? true);
+  $isUnavailable = $isSoldOut || $poSoldOut || ! $storeIsOpen;
+  $unavailableLabel = ! $storeIsOpen ? 'Tutup' : 'Habis';
+  $hasVariants = (int) ($p['option_groups_count'] ?? 0) > 0;
 
-  $customLowMsg = trim((string) ($p['ready_low_stock_message'] ?? ''));
-  $compactLowLabel = ($customLowMsg !== '' && mb_strlen($customLowMsg) <= 36)
-      ? "Sisa {$readyQty} porsi · {$customLowMsg}"
-      : "Sisa {$readyQty} porsi · Cepat habis";
+  $hasDiscount = ! empty($p['has_active_promo_price']);
+  $effectivePrice = (int) ($p['effective_price'] ?? $p['price'] ?? 0);
+  $originalPrice = (int) ($p['original_price'] ?? $p['price'] ?? 0);
+
+  $soldRaw = (int) ($p['sold'] ?? 0);
+  if ($soldRaw >= 1000) {
+      $soldFormatted = rtrim(rtrim(number_format($soldRaw / 1000, 1, '.', ''), '0'), '.').'K+ terjual';
+  } else {
+      $soldFormatted = $soldRaw.' terjual';
+  }
 @endphp
-<article class="product-card" data-href="{{ route('buyer.product', $p['id']) }}" role="link" tabindex="0">
-  <div class="thumb {{ $p['grad'] }}">
+
+<article class="fc-min-card">
+  <a href="{{ route('buyer.product', $p['id']) }}" class="fc-min-card__media" aria-label="{{ $p['name'] }}">
     @if (! empty($p['image_url']))
       <img src="{{ $p['image_url'] }}" alt="{{ $p['name'] }}" loading="lazy">
     @else
@@ -34,104 +35,49 @@
       </span>
     @endif
 
-    @if (! empty($p['is_promoted']))
-      <span class="fc-promoted-badge">Promosi</span>
-    @endif
-    @if ($poSoldOut)
-      <span class="quota-pill" style="background:#FEF2F2;color:#DC2626">Kuota PO habis</span>
-    @elseif ($isPo)
-      <span class="deadline-pill">{{ icon('clock', 12) }} PO · {{ $p['deadline'] }}</span>
-    @elseif ($isSoldOut)
-      <span class="quota-pill" style="background:#FEF2F2;color:#DC2626">Stok habis</span>
-    @endif
-  </div>
+    <span class="fc-min-card__status {{ $isPo ? 'is-po' : 'is-ready' }}">
+      {{ $isPo ? 'PO' : 'Ready' }}
+    </span>
+  </a>
 
-  <div class="product-card__body">
-    <div class="product-name">{{ $p['name'] }}</div>
-    <div class="product-store">{{ $p['store'] }}</div>
+  <div class="fc-min-card__body">
+    <a href="{{ route('buyer.product', $p['id']) }}" class="fc-min-card__title" title="{{ $p['name'] }}">
+      {{ $p['name'] }}
+    </a>
 
-    {{-- Blok Status / Kuota Ringkas --}}
-    @if ($isPo)
-      <div class="fc-po-quota-box">
-        <div class="fc-po-quota-row">
-          <span class="fc-po-quota-label">Kuota PO</span>
-          <strong class="fc-po-quota-val">Sisa {{ $quota }}/{{ $totalQuota }}</strong>
-        </div>
-        <div class="fc-po-quota-track">
-          <div class="fc-po-quota-bar" style="width:{{ $quotaPct }}%;background:{{ $barColor }}"></div>
-        </div>
-        @if ($showPoLowAlert)
-          <div class="fc-po-urgent-pill" title="{{ $p['po_low_stock_message'] }}">
-            <span class="fc-status-dot fc-status-dot--warn" aria-hidden="true"></span>
-            <span>{{ $p['po_low_stock_message'] }}</span>
-          </div>
+    <div class="fc-min-card__meta-row">
+      <div class="fc-min-card__prices">
+        <span class="fc-min-card__price">{{ rp($effectivePrice) }}</span>
+        @if ($hasDiscount && $originalPrice > $effectivePrice)
+          <span class="fc-min-card__strike">{{ rp($originalPrice) }}</span>
         @endif
       </div>
-    @elseif ($isReadyLimited)
-      <div class="fc-low-stock-pill" title="{{ $customLowMsg ?: $compactLowLabel }}">
-        <span class="fc-status-dot fc-status-dot--warn" aria-hidden="true"></span>
-        <span class="fc-low-stock-pill__text">{{ $compactLowLabel }}</span>
-      </div>
-    @elseif ($isSoldOut)
-      <span class="fc-ready-micro-pill fc-ready-micro-pill--out">
-        <span class="fc-status-dot fc-status-dot--out" aria-hidden="true"></span>
-        <span>Stok habis</span>
-      </span>
-    @else
-      <span class="fc-ready-micro-pill">
-        <span class="fc-status-dot fc-status-dot--ok" aria-hidden="true"></span>
-        <span>Ready stock</span>
-      </span>
-    @endif
 
-    @if ($hasVariants)
-      <span class="card-variant-pill">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
-          <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
-          <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+      <div class="fc-min-card__sold">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
         </svg>
-        Ada pilihan varian
-      </span>
-    @endif
-
-    <div class="product-card__footer">
-      <div class="product-foot">
-        @if (! empty($p['has_active_promo_price']))
-          <div class="fc-card-promo-price">
-            <div class="fc-card-promo-price__top">
-              <span class="fc-price-strike">{{ rp($p['original_price'] ?? $p['price']) }}</span>
-              <span class="fc-discount-pill">-{{ (int) ($p['discount_percentage'] ?? 0) }}%</span>
-            </div>
-            <div class="price fc-price-promo">{{ rp($p['effective_price'] ?? $p['price']) }}</div>
-          </div>
-        @else
-          <div class="price">{{ rp($p['effective_price'] ?? $p['price']) }}</div>
-        @endif
-        <div class="product-meta">
-          @if (! empty($p['rating']))
-            <span class="star">★</span>{{ number_format((float) $p['rating'], 1) }}
-          @elseif ((int) ($p['sold'] ?? 0) > 0)
-            <span class="tiny muted">{{ (int) $p['sold'] }} terjual</span>
-          @else
-            <span class="tiny muted">Baru</span>
-          @endif
-        </div>
+        <span>{{ $soldFormatted }}</span>
       </div>
-      @if ($isSoldOut)
-        <span class="card-variant-cta card-variant-cta--disabled" aria-disabled="true">
-          {{ $poSoldOut ? 'Kuota PO Habis' : 'Stok Habis' }}
-        </span>
+    </div>
+
+    <div class="fc-min-card__actions">
+      <a href="{{ route('buyer.product', $p['id']) }}" class="fc-min-btn fc-min-btn--detail">Detail</a>
+
+      @if ($isUnavailable)
+        <button type="button" class="fc-min-btn fc-min-btn--disabled" disabled>{{ $unavailableLabel }}</button>
       @elseif ($hasVariants)
-        <a class="card-variant-cta" href="{{ route('buyer.product', $p['id']) }}">
-          Pilih Varian
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-        </a>
+        <a href="{{ route('buyer.product', $p['id']) }}" class="fc-min-btn fc-min-btn--checkout">Checkout</a>
+      @elseif (auth()->check())
+        <form method="POST" action="{{ route('buyer.cart.add') }}" class="fc-min-card__checkout-form">
+          @csrf
+          <input type="hidden" name="id" value="{{ $p['id'] }}">
+          <input type="hidden" name="qty" value="1">
+          <input type="hidden" name="redirect_to" value="checkout">
+          <button type="submit" class="fc-min-btn fc-min-btn--checkout">Checkout</button>
+        </form>
       @else
-        <a class="card-variant-cta" href="{{ route('buyer.product', $p['id']) }}">
-          Lihat &amp; Pesan
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
+        <a href="{{ route('login') }}" class="fc-min-btn fc-min-btn--checkout">Checkout</a>
       @endif
     </div>
   </div>

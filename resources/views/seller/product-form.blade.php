@@ -75,6 +75,13 @@
               </div>
             </div>
 
+            <div class="field">
+              <label class="label" for="discount_price">Harga Diskon (Opsional)</label>
+              <input class="input" id="discount_price" name="discount_price" type="number" min="1" value="{{ old('discount_price', $p['discount_price'] ?? '') }}" placeholder="Kosongkan jika tidak diskon">
+              <div class="hint">Jika diisi, harus lebih kecil dari harga normal. Pembeli akan melihat harga diskon dan harga normal dicoret.</div>
+              @error('discount_price')<div class="hint" style="color:var(--red)">{{ $message }}</div>@enderror
+            </div>
+
             {{-- Simulasi Estimasi Terima Bersih (Real-Time) --}}
             @php
               $initPrice = max(0, (int) old('price', $p['price'] ?? 0));

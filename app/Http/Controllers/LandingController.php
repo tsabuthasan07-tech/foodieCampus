@@ -48,6 +48,7 @@ class LandingController extends Controller
             // Kasus B (Fallback): Tampilkan 2–4 menu Pre-Order aktif terpopuler (dengan top-up menu aktif bila PO < 4)
             $poPopular = Product::with(['store', 'category', 'images', 'activePromotions'])
                 ->withCount('optionGroups')
+                ->withSum(['orderItems as sold_qty_sum' => fn ($q) => $q->whereHas('order', fn ($o) => $o->where(fn ($w) => $w->where('order_status', 3)->orWhereIn('payment_status', ['paid', 'released', 'settlement'])))], 'qty')
                 ->where('moderation_status', 'approved')
                 ->where('is_active', true)
                 ->where('is_preorder', true)

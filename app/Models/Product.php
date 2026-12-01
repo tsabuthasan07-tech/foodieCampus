@@ -16,6 +16,7 @@ class Product extends Model
         'category_id',
         'name',
         'price',
+        'discount_price',
         'description',
         'image_url',
         'emoji',
@@ -43,6 +44,7 @@ class Product extends Model
     {
         return [
             'price' => 'integer',
+            'discount_price' => 'integer',
             'quota' => 'integer',
             'total_quota' => 'integer',
             'rating' => 'float',
@@ -144,20 +146,38 @@ class Product extends Model
     public function getHasActivePromoPriceAttribute(): bool
     {
         $promo = $this->active_promotion;
-        if (! $promo || $promo->promo_price === null) {
-            return false;
+        if ($promo && $promo->promo_price !== null) {
+            $minPrice = (int) config('foodiecampus.min_product_price', 5000);
+            $promoPrice = (int) $promo->promo_price;
+
+            if ($promoPrice >= $minPrice && $promoPrice < (int) $this->price) {
+                return true;
+            }
         }
 
-        $minPrice = (int) config('foodiecampus.min_product_price', 5000);
-        $promoPrice = (int) $promo->promo_price;
+        return $this->has_discount_price;
+    }
 
-        return $promoPrice >= $minPrice && $promoPrice < (int) $this->price;
+    public function getHasDiscountPriceAttribute(): bool
+    {
+        return $this->discount_price !== null
+            && (int) $this->discount_price > 0
+            && (int) $this->discount_price < (int) $this->price;
     }
 
     public function getEffectivePriceAttribute(): int
     {
-        if ($this->has_active_promo_price) {
-            return (int) $this->active_promotion->promo_price;
+        $promo = $this->active_promotion;
+        if ($promo && $promo->promo_price !== null) {
+            $minPrice = (int) config('foodiecampus.min_product_price', 5000);
+            $promoPrice = (int) $promo->promo_price;
+            if ($promoPrice >= $minPrice && $promoPrice < (int) $this->price) {
+                return $promoPrice;
+            }
+        }
+
+        if ($this->has_discount_price) {
+            return (int) $this->discount_price;
         }
 
         return (int) $this->price;

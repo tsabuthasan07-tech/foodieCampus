@@ -135,6 +135,7 @@ class BuyerController extends Controller
 
         $productModels = Product::with(['store', 'category', 'images', 'activePromotions'])
             ->withCount('optionGroups')
+            ->withSum(['orderItems as sold_qty_sum' => fn ($q) => $q->whereHas('order', fn ($o) => $o->where(fn ($w) => $w->where('order_status', 3)->orWhereIn('payment_status', ['paid', 'released', 'settlement'])))], 'qty')
             ->where('moderation_status', 'approved')
             ->where('is_active', true)
             ->whereHas('store', fn ($s) => $s->notSuspended())
@@ -245,6 +246,7 @@ class BuyerController extends Controller
 
         $query = Product::with(['store', 'category', 'images', 'activePromotions'])
             ->withCount('optionGroups')
+            ->withSum(['orderItems as sold_qty_sum' => fn ($q) => $q->whereHas('order', fn ($o) => $o->where(fn ($w) => $w->where('order_status', 3)->orWhereIn('payment_status', ['paid', 'released', 'settlement'])))], 'qty')
             ->where('moderation_status', 'approved')
             ->where('is_active', true);
 
@@ -293,8 +295,9 @@ class BuyerController extends Controller
     public function store(string $id)
     {
         $store = Store::with('user')->findOrFail($id);
-        $items = Product::with(['store', 'category'])
+        $items = Product::with(['store', 'category', 'images', 'activePromotions'])
             ->withCount('optionGroups')
+            ->withSum(['orderItems as sold_qty_sum' => fn ($q) => $q->whereHas('order', fn ($o) => $o->where(fn ($w) => $w->where('order_status', 3)->orWhereIn('payment_status', ['paid', 'released', 'settlement'])))], 'qty')
             ->where('store_id', $store->id)
             ->where('moderation_status', 'approved')
             ->where('is_active', true)
@@ -383,6 +386,13 @@ class BuyerController extends Controller
 
             if ($chosenId === null || $chosenId === '') {
                 if ($group->is_required) {
+                    if ($request->input('redirect_to') === 'checkout') {
+                        return redirect()->route('buyer.product', $product->id)->with('toast', [
+                            'msg' => "Pilih varian \"{$group->name}\" terlebih dahulu sebelum checkout.",
+                            'ok' => false,
+                        ]);
+                    }
+
                     return back()->withInput()->with('toast', [
                         'msg' => "Pilihan \"{$group->name}\" wajib dipilih sebelum menambahkan ke keranjang.",
                         'ok' => false,
@@ -434,6 +444,10 @@ class BuyerController extends Controller
                 'options_signature' => $signature,
                 'extra_price' => $extraPrice,
             ]);
+        }
+
+        if ($request->input('redirect_to') === 'checkout') {
+            return redirect()->route('buyer.checkout');
         }
 
         return back()->with('toast', ['msg' => "{$qty} × {$product->name} ditambahkan ke keranjang.", 'ok' => true]);
