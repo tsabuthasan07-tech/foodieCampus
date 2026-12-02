@@ -50,17 +50,27 @@
         </div>
       </div>
 
-      {{-- Bagian Bawah: Baris Aksi --}}
+      {{-- Bagian Bawah: Baris Aksi (Setujui -> Tolak -> Alasan penolakan) --}}
       <div class="verify-card__actions">
         <form method="POST" action="{{ route('admin.users.approve-seller', $item['id']) }}">
           @csrf
-          <button type="submit" class="fc-btn-success btn--sm">{{ icon('check', 14) }} Setujui</button>
+          <button type="submit" class="fc-btn-success btn--sm" style="background:#16A34A;border-color:#16A34A">{{ icon('check', 14) }} Setujui</button>
         </form>
 
-        <form method="POST" action="{{ route('admin.users.reject-seller', $item['id']) }}" class="verify-card__reject-form">
+        <form method="POST" action="{{ route('admin.users.reject-seller', $item['id']) }}" class="verify-card__reject-form" novalidate data-val-tone="danger">
           @csrf
-          <input class="input verify-card__reject-input" name="reason" placeholder="Alasan penolakan..." required minlength="5" style="padding:8px 12px;font-size:13px">
           <button type="submit" class="fc-btn-danger-soft btn--sm">Tolak</button>
+          <div class="verify-card__reject-field">
+            <input class="input verify-card__reject-input"
+                   name="reason"
+                   placeholder="Alasan penolakan..."
+                   required
+                   minlength="5"
+                   data-val-tone="danger"
+                   data-val-msg="Alasan penolakan wajib diisi sebelum menolak pengajuan."
+                   data-val-min-msg="Alasan penolakan minimal 5 karakter."
+                   style="padding:8px 12px;font-size:13px">
+          </div>
         </form>
       </div>
     </div>

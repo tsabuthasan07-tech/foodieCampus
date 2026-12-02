@@ -344,6 +344,32 @@ class AdminController extends Controller
             }
         });
 
+        \App\Support\CacheHelper::clearAdminBadges();
+
+        $storeName = $user->store?->name ?: 'Tokomu';
+        $title = 'Pengajuan Penjual Disetujui';
+        $body = "Selamat! Toko {$storeName} telah disetujui dan aktif. Kamu sekarang dapat mulai menambahkan menu dan menerima pesanan.";
+        $url = route('seller.dashboard');
+
+        try {
+            $user->notify(new \App\Notifications\BankVerificationNotification($title, $body, 'approved', $url, 'seller_verification'));
+        } catch (\Throwable) {
+        }
+
+        try {
+            if (! empty($user->email)) {
+                Mail::to($user->email)->send(new \App\Mail\BankVerificationMail(
+                    mailSubject: "[FoodieCampus] {$title}",
+                    heading: $title,
+                    messageBody: $body,
+                    reason: null,
+                    ctaLabel: 'Buka Dashboard Penjual',
+                    ctaUrl: $url
+                ));
+            }
+        } catch (\Throwable) {
+        }
+
         return back()->with('toast', [
             'msg' => "Pengajuan penjual {$user->name} disetujui! Role diubah menjadi Penjual dan toko kini aktif.",
             'ok' => true,
@@ -355,22 +381,49 @@ class AdminController extends Controller
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ], [
-            'reason.required' => 'Catatan alasan penolakan wajib diisi.',
+            'reason.required' => 'Alasan penolakan wajib diisi sebelum menolak pengajuan.',
             'reason.min' => 'Alasan penolakan minimal 5 karakter.',
         ]);
 
         $user = User::with('store')->findOrFail($id);
+        $reason = trim($data['reason']);
 
-        DB::transaction(function () use ($user, $data) {
+        DB::transaction(function () use ($user, $reason) {
             $user->update([
                 'seller_verification_status' => 'rejected',
-                'seller_rejection_note' => trim($data['reason']),
+                'seller_rejection_note' => $reason,
             ]);
 
             if ($user->store) {
                 $user->store->update(['is_open' => false]);
             }
         });
+
+        \App\Support\CacheHelper::clearAdminBadges();
+
+        $storeName = $user->store?->name ?: 'Tokomu';
+        $title = 'Pengajuan Penjual Ditolak';
+        $body = "Pengajuan toko {$storeName} belum dapat disetujui. Alasan: {$reason}. Silakan perbaiki data dan ajukan kembali.";
+        $url = route('buyer.upgrade-seller');
+
+        try {
+            $user->notify(new \App\Notifications\BankVerificationNotification($title, $body, 'rejected', $url, 'seller_verification'));
+        } catch (\Throwable) {
+        }
+
+        try {
+            if (! empty($user->email)) {
+                Mail::to($user->email)->send(new \App\Mail\BankVerificationMail(
+                    mailSubject: "[FoodieCampus] {$title}",
+                    heading: $title,
+                    messageBody: $body,
+                    reason: $reason,
+                    ctaLabel: 'Perbaiki Pengajuan Penjual',
+                    ctaUrl: $url
+                ));
+            }
+        } catch (\Throwable) {
+        }
 
         return back()->with('toast', [
             'msg' => "Pengajuan penjual {$user->name} ditolak beserta catatan perbaikan.",
@@ -558,6 +611,9 @@ class AdminController extends Controller
             }
         }
 
+        \App\Support\CacheHelper::clearAdminBadges();
+        \App\Support\CacheHelper::clearPromotions();
+
         return back()->with('toast', [
             'msg' => "Produk \"{$product->name}\" disetujui dan langsung tampil di katalog pembeli.",
             'ok' => true,
@@ -579,6 +635,9 @@ class AdminController extends Controller
             'moderation_note' => $note,
             'is_active' => false,
         ]);
+
+        \App\Support\CacheHelper::clearAdminBadges();
+        \App\Support\CacheHelper::clearPromotions();
 
         $seller = $product->store?->user;
         if ($seller) {

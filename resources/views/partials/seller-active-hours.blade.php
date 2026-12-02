@@ -9,9 +9,10 @@
   $todayName = $status['today_name'] ?? '';
   $showDropdown = $showDropdown ?? true;
   $dropdownLabel = $dropdownLabel ?? 'Lihat Jam Aktif Penjual';
+  $compact = (bool) ($compact ?? false);
 @endphp
 
-<div class="fc-active-hours-block">
+<div class="fc-active-hours-block {{ $compact ? 'fc-active-hours-block--compact' : '' }}">
   <div class="fc-active-status-row">
     @if (! $hasSchedule)
       <span class="fc-status-pill fc-status-pill--neutral">
@@ -32,7 +33,7 @@
   </div>
   @if ($hasSchedule && ! $isActiveNow)
     <p class="fc-status-closed-note">
-      Penjual sedang tidak melayani pesanan di luar jam aktif (sedang kuliah, beristirahat, atau belum buka). Silakan pesan kembali saat toko buka.
+      Penjual sedang tidak melayani pesanan di luar jam aktif. Silakan pesan kembali saat toko buka.
     </p>
   @endif
 

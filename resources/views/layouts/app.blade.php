@@ -33,8 +33,8 @@
   @if (session('toast'))
     <script>window.__flashToast = @json(session('toast'));</script>
   @endif
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/id.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/id.js" defer></script>
   <script src="{{ asset('js/app.js') }}" defer></script>
   <script>
     window.fcInitDateTimePickers = function (root) {
@@ -127,6 +127,156 @@
       var acc = toggle.closest('[data-hours-acc]');
       if (acc) acc.classList.toggle('is-open');
     });
+
+    // Lightweight hover/touch link prefetching untuk navigasi menu lebih instan
+    (function () {
+      if (navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''))) return;
+      var prefetched = new Set();
+      var timer = null;
+      var skipPattern = /\/(logout|delete|remove|cancel|approve|reject|verify|mark-all-read|payment)/i;
+
+      function canPrefetch(a) {
+        if (!a || !a.href) return false;
+        if (a.hasAttribute('download') || a.hasAttribute('data-no-prefetch')) return false;
+        if (a.target && a.target !== '_self') return false;
+        var href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0 || href.indexOf('mailto:') === 0 || href.indexOf('tel:') === 0) return false;
+        try {
+          var url = new URL(a.href, window.location.origin);
+          if (url.origin !== window.location.origin) return false;
+          if (url.pathname === window.location.pathname && url.search === window.location.search) return false;
+          if (skipPattern.test(url.pathname)) return false;
+          return url.href;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function doPrefetch(href) {
+        if (!href || prefetched.has(href)) return;
+        prefetched.add(href);
+        var link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = 'document';
+        link.href = href;
+        document.head.appendChild(link);
+      }
+
+      document.addEventListener('mouseover', function (e) {
+        var a = e.target.closest('a[href]');
+        var href = canPrefetch(a);
+        if (!href) return;
+        clearTimeout(timer);
+        timer = setTimeout(function () { doPrefetch(href); }, 65);
+      }, { passive: true });
+
+      document.addEventListener('mouseout', function () {
+        clearTimeout(timer);
+      }, { passive: true });
+
+      document.addEventListener('touchstart', function (e) {
+        var a = e.target.closest('a[href]');
+        var href = canPrefetch(a);
+        if (href) doPrefetch(href);
+      }, { passive: true });
+    })();
+
+    // Global Custom Validation Popover (menggantikan tooltip bawaan browser)
+    (function () {
+      var activePop = null;
+      var activeField = null;
+
+      function clearPopover() {
+        if (activePop && activePop.parentNode) activePop.parentNode.removeChild(activePop);
+        if (activeField) activeField.classList.remove('fc-field-invalid');
+        activePop = null;
+        activeField = null;
+      }
+
+      window.fcShowValidationPopover = function (field, message, tone) {
+        clearPopover();
+        if (!field) return;
+
+        var isDanger = tone === 'danger';
+        field.classList.add('fc-field-invalid');
+        activeField = field;
+
+        var pop = document.createElement('div');
+        pop.className = 'fc-val-popover' + (isDanger ? ' fc-val-popover--danger' : '');
+        pop.setAttribute('role', 'alert');
+        pop.innerHTML =
+          '<span class="fc-val-popover__ico" aria-hidden="true">' +
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' +
+          '</span>' +
+          '<span class="fc-val-popover__msg"></span>';
+        pop.querySelector('.fc-val-popover__msg').textContent = message;
+
+        var anchor = field.closest('.fc-email-suffix-group, .fc-input-with-action, .fc-custom-select, .fc-cdd') || field;
+        var parent = anchor.parentElement;
+        if (parent) {
+          if (getComputedStyle(parent).position === 'static') {
+            parent.style.position = 'relative';
+          }
+          anchor.insertAdjacentElement('afterend', pop);
+        } else {
+          document.body.appendChild(pop);
+        }
+        activePop = pop;
+
+        if (typeof field.focus === 'function' && field.type !== 'hidden') {
+          field.focus({ preventScroll: false });
+        }
+        anchor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      document.addEventListener('input', function (e) {
+        if (activeField && e.target === activeField) clearPopover();
+      }, true);
+      document.addEventListener('change', function (e) {
+        if (activeField && e.target === activeField) clearPopover();
+      }, true);
+      document.addEventListener('click', function (e) {
+        if (activePop && !activePop.contains(e.target) && e.target !== activeField) {
+          clearPopover();
+        }
+      });
+
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !form.matches('form[novalidate]')) return;
+
+        var fields = form.querySelectorAll('input, textarea, select');
+        for (var i = 0; i < fields.length; i++) {
+          var f = fields[i];
+          if (f.disabled) continue;
+
+          var val = (f.value || '').trim();
+          var isRequired = f.hasAttribute('required');
+          var minLen = parseInt(f.getAttribute('minlength') || '0', 10);
+          var customMsg = f.getAttribute('data-val-msg') || '';
+          var tone = f.getAttribute('data-val-tone') || form.getAttribute('data-val-tone') || 'orange';
+
+          if (isRequired && val === '') {
+            e.preventDefault();
+            var labelText = f.getAttribute('data-val-label') || 'Kolom ini';
+            var msg = customMsg || (labelText + ' wajib diisi.');
+            var focusTarget = f.type === 'hidden' && f.getAttribute('data-focus-target')
+              ? document.querySelector(f.getAttribute('data-focus-target'))
+              : f;
+            window.fcShowValidationPopover(focusTarget || f, msg, tone);
+            return;
+          }
+
+          if (minLen > 0 && val !== '' && val.length < minLen) {
+            e.preventDefault();
+            var minLabel = f.getAttribute('data-val-label') || 'Kolom ini';
+            var minMsg = f.getAttribute('data-val-min-msg') || (minLabel + ' wajib diisi minimal ' + minLen + ' karakter.');
+            window.fcShowValidationPopover(f, minMsg, tone);
+            return;
+          }
+        }
+      }, true);
+    })();
   </script>
   @stack('scripts')
 </body>

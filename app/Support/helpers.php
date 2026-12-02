@@ -242,3 +242,18 @@ if (! function_exists('admin_whatsapp_url')) {
         return 'https://wa.me/'.$number.'?text='.urlencode($text);
     }
 }
+
+if (! function_exists('cloudinary_url')) {
+    /**
+     * Optimalkan URL gambar Cloudinary secara responsif (f_auto,q_auto,w_{width},c_limit).
+     */
+    function cloudinary_url(?string $url, int $width = 600): string
+    {
+        $resolved = \App\Services\CloudinaryService::resolveUrl($url);
+        if (! $resolved) {
+            return '';
+        }
+
+        return \App\Services\CloudinaryService::optimizeUrl($resolved, $width);
+    }
+}

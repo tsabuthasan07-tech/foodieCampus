@@ -40,7 +40,7 @@
         @if (! empty($storeNextOpenLabel))
           Buka kembali: <b>{{ $storeNextOpenLabel }}</b>.
         @endif
-        <br>Penjual sedang tidak melayani pesanan di luar jam aktif (sedang kuliah, beristirahat, atau belum buka). Silakan pesan kembali saat toko buka.
+        <br>Penjual sedang tidak melayani pesanan di luar jam aktif. Silakan pesan kembali saat toko buka.
       </span>
     </div>
   @endif
@@ -114,7 +114,7 @@
       <div class="list mt-8">
         @foreach ($items as $x)
           <div class="list-item">
-            <div class="thumb {{ $x['p']['grad'] }} thumb--xs">@if (! empty($x['p']['image_url']))<img src="{{ $x['p']['image_url'] }}" alt="{{ $x['p']['name'] }}">@else<span class="fc-thumb-fallback-icon" aria-hidden="true">{{ icon('box', 16) }}</span>@endif</div>
+            <div class="thumb {{ $x['p']['grad'] }} thumb--xs">@if (! empty($x['p']['image_url']))<img src="{{ cloudinary_url($x['p']['image_url'], 240) }}" alt="{{ $x['p']['name'] }}" loading="lazy" decoding="async">@else<span class="fc-thumb-fallback-icon" aria-hidden="true">{{ icon('box', 16) }}</span>@endif</div>
             <div class="grow">
               <div class="small strong">{{ $x['p']['name'] }}</div>
               @if (! empty($x['p']['has_active_promo_price']))

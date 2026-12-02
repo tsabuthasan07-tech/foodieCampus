@@ -24,7 +24,7 @@
 <article class="fc-min-card">
   <a href="{{ route('buyer.product', $p['id']) }}" class="fc-min-card__media" aria-label="{{ $p['name'] }}">
     @if (! empty($p['image_url']))
-      <img src="{{ $p['image_url'] }}" alt="{{ $p['name'] }}" loading="lazy">
+      <img src="{{ cloudinary_url($p['image_url'], 500) }}" alt="{{ $p['name'] }}" loading="lazy" decoding="async">
     @else
       <span class="fc-thumb-fallback-icon" aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

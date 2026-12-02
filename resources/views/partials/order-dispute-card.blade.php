@@ -158,12 +158,12 @@
           <button type="button" class="fc-dsp-modal__close" data-fc-dispute-close aria-label="Tutup">×</button>
         </div>
 
-        <form method="POST" action="{{ route('orders.disputes.store', $o['id']) }}" enctype="multipart/form-data" class="fc-dsp-modal__body">
+        <form method="POST" action="{{ route('orders.disputes.store', $o['id']) }}" enctype="multipart/form-data" class="fc-dsp-modal__body" novalidate>
           @csrf
 
           <div class="field">
             <label class="label">Kategori Masalah <span style="color:var(--red)">*</span></label>
-            <input type="hidden" name="category" id="fc-dispute-category-input" value="{{ $oldCategory }}" required>
+            <input type="hidden" name="category" id="fc-dispute-category-input" value="{{ $oldCategory }}" required data-val-msg="Pilih kategori kendala terlebih dahulu." data-focus-target="#fc-dispute-category-trigger">
             <div class="fc-custom-select" id="fc-dispute-category-select">
               <button type="button" class="fc-custom-select__trigger" id="fc-dispute-category-trigger" aria-expanded="false" aria-haspopup="listbox">
                 <span class="fc-custom-select__left">
@@ -198,7 +198,7 @@
 
           <div class="field mt-12">
             <label class="label" for="fc-dispute-desc">Kronologi Singkat <span style="color:var(--red)">*</span></label>
-            <textarea class="textarea" id="fc-dispute-desc" name="description" rows="4" required minlength="15" maxlength="1000" placeholder="Jelaskan kronologi masalah secara singkat dan jelas (minimal 15 karakter)...">{{ old('description') }}</textarea>
+            <textarea class="textarea" id="fc-dispute-desc" name="description" rows="4" required minlength="15" maxlength="1000" data-val-label="Kronologi singkat" data-val-msg="Kronologi singkat wajib diisi minimal 15 karakter." data-val-min-msg="Kronologi singkat wajib diisi minimal 15 karakter." placeholder="Jelaskan kronologi masalah secara singkat dan jelas (minimal 15 karakter)...">{{ old('description') }}</textarea>
             <div class="tiny muted mt-4">Minimal 15 karakter, maksimal 1000 karakter.</div>
             @error('description')<div class="hint" style="color:var(--red)">{{ $message }}</div>@enderror
           </div>

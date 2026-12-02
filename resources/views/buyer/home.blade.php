@@ -67,7 +67,7 @@
         <div class="fc-hero-slide fc-hero-slide--promo">
           @if ($bImg)
             <div class="fc-hero-photo-wrap" style="-webkit-mask-image: linear-gradient(to right, transparent 0%, transparent 8%, black 48%, black 100%); mask-image: linear-gradient(to right, transparent 0%, transparent 8%, black 48%, black 100%);">
-              <img class="fc-hero-photo-img" src="{{ $bImg }}" alt="{{ $bProd->name }}" loading="lazy" draggable="false">
+              <img class="fc-hero-photo-img" src="{{ cloudinary_url($bImg, 1200) }}" alt="{{ $bProd->name }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" draggable="false">
               <div class="fc-hero-photo-overlay" aria-hidden="true"></div>
             </div>
           @endif

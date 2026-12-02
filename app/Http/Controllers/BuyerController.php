@@ -61,9 +61,7 @@ class BuyerController extends Controller
 
     protected function categoryFilters(): array
     {
-        $names = Category::where('is_active', true)->orderBy('id')->pluck('name')->all();
-
-        return array_merge(['Semua'], $names);
+        return \App\Support\CacheHelper::categoryFilters();
     }
 
     protected function findBuyerOrder(?string $identifier = null): ?Order
@@ -91,18 +89,8 @@ class BuyerController extends Controller
 
     public function home(Request $request)
     {
-        \App\Models\Promotion::releaseExpiredHolds();
-        $todayWib = \App\Models\Promotion::todayWib();
-
-        $activePromos = \App\Models\Promotion::with(['product.store', 'product.images', 'package'])
-            ->where('status', \App\Models\Promotion::STATUS_APPROVED)
-            ->whereDate('promo_date', $todayWib)
-            ->where(function ($q) {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-            })
-            ->whereHas('product', fn ($q) => $q->where('moderation_status', 'approved')->where('is_active', true)->whereHas('store', fn ($s) => $s->notSuspended()))
-            ->latest('approved_at')
-            ->get();
+        \App\Support\CacheHelper::releaseExpiredPromoHoldsThrottled();
+        $activePromos = \App\Support\CacheHelper::activePromosToday();
 
         $homepageBanners = $activePromos
             ->filter(fn ($pr) => in_array($pr->package?->slug, [
@@ -225,21 +213,17 @@ class BuyerController extends Controller
 
     public function search(Request $request)
     {
-        \App\Models\Promotion::releaseExpiredHolds();
-        $todayWib = \App\Models\Promotion::todayWib();
+        \App\Support\CacheHelper::releaseExpiredPromoHoldsThrottled();
 
-        $topSearchProductIds = \App\Models\Promotion::where('status', \App\Models\Promotion::STATUS_APPROVED)
-            ->whereDate('promo_date', $todayWib)
-            ->where(function ($q) {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-            })
-            ->whereHas('package', fn ($q) => $q->whereIn('slug', [
+        $topSearchProductIds = \App\Support\CacheHelper::activePromosToday()
+            ->filter(fn ($pr) => in_array($pr->package?->slug, [
                 \App\Models\PromotionPackage::SLUG_ALL_IN_ONE,
                 \App\Models\PromotionPackage::SLUG_TOP_SEARCH,
-            ]))
+            ], true))
             ->pluck('product_id')
             ->map(fn ($id) => (int) $id)
             ->unique()
+            ->values()
             ->all();
 
         $q = trim((string) $request->query('q', ''));
@@ -285,7 +269,7 @@ class BuyerController extends Controller
 
     public function product(string $id)
     {
-        $product = Product::with(['store.user', 'category', 'optionGroups.options', 'images'])->findOrFail($id);
+        $product = Product::with(['store.user', 'category', 'optionGroups.options', 'images', 'activePromotions'])->findOrFail($id);
 
         return view('buyer.product', [
             'p' => ViewPresenter::product($product),

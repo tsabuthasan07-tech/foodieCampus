@@ -20,7 +20,7 @@
           @foreach ($items as $x)
             @php $p = $x['p']; @endphp
             <div class="list-item">
-              <div class="thumb {{ $p['grad'] }} thumb--sm">@if (! empty($p['image_url']))<img src="{{ $p['image_url'] }}" alt="{{ $p['name'] }}">@else<span class="fc-thumb-fallback-icon" aria-hidden="true">{{ icon('box', 18) }}</span>@endif</div>
+              <div class="thumb {{ $p['grad'] }} thumb--sm">@if (! empty($p['image_url']))<img src="{{ cloudinary_url($p['image_url'], 240) }}" alt="{{ $p['name'] }}" loading="lazy" decoding="async">@else<span class="fc-thumb-fallback-icon" aria-hidden="true">{{ icon('box', 18) }}</span>@endif</div>
               <div class="grow">
                 <div class="strong">{{ $p['name'] }}</div>
                 <div class="tiny muted">{{ $p['store'] }} · {{ ! empty($p['is_preorder']) ? $p['deadline'] : 'Ready Stock' }}</div>
@@ -73,7 +73,7 @@
               @if (! empty($storeNextOpenLabel))
                 Buka kembali: <b>{{ $storeNextOpenLabel }}</b>.
               @endif
-              <br>Penjual sedang tidak melayani pesanan di luar jam aktif (sedang kuliah, beristirahat, atau belum buka). Silakan pesan kembali saat toko buka.
+              <br>Penjual sedang tidak melayani pesanan di luar jam aktif. Silakan pesan kembali saat toko buka.
             </span>
           </div>
           <button class="fc-btn-closed btn--block btn--lg mt-16" type="button" disabled>Toko Sedang Tutup</button>

@@ -36,7 +36,7 @@
       @endphp
       <div class="thumb thumb--lg {{ $p['grad'] }} fc-buyer-main-photo {{ $galleryCount > 0 ? 'is-zoomable' : '' }}" id="fc-buyer-main-wrap">
         @if ($galleryCount > 0)
-          <img id="fc-buyer-main-img" src="{{ $gallery[0] }}" alt="{{ $p['name'] }}" class="fc-buyer-main-img">
+          <img id="fc-buyer-main-img" src="{{ cloudinary_url($gallery[0], 1200) }}" alt="{{ $p['name'] }}" class="fc-buyer-main-img" decoding="async">
           @if ($galleryCount > 1)
             <button type="button" class="fc-gallery-arrow fc-gallery-arrow--prev" id="fc-gallery-prev" aria-label="Foto sebelumnya">‹</button>
             <button type="button" class="fc-gallery-arrow fc-gallery-arrow--next" id="fc-gallery-next" aria-label="Foto berikutnya">›</button>
@@ -67,7 +67,7 @@
         <div class="fc-gallery-thumbs" id="fc-gallery-thumbs">
           @foreach ($gallery as $gIdx => $gUrl)
             <button type="button" class="fc-gallery-thumb {{ $gIdx === 0 ? 'is-active' : '' }}" data-gallery-idx="{{ $gIdx }}" aria-label="Lihat foto {{ $gIdx + 1 }}">
-              <img src="{{ $gUrl }}" alt="{{ $p['name'] }} — foto {{ $gIdx + 1 }}" loading="lazy">
+              <img src="{{ cloudinary_url($gUrl, 240) }}" alt="{{ $p['name'] }} — foto {{ $gIdx + 1 }}" loading="lazy" decoding="async">
             </button>
           @endforeach
         </div>
@@ -308,7 +308,7 @@
         <a class="store-head" href="{{ route('buyer.store', $p['storeId']) }}" style="cursor:pointer">
           <div class="store-head__logo" style="overflow:hidden">
             @if (! empty($store['logo_url']))
-              <img src="{{ $store['logo_url'] }}" alt="{{ $store['name'] }}" style="width:100%;height:100%;object-fit:cover">
+              <img src="{{ cloudinary_url($store['logo_url'], 160) }}" alt="{{ $store['name'] }}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover">
             @else
               {{ $store['initial'] ?? mb_strtoupper(mb_substr($store['name'], 0, 1)) }}
             @endif

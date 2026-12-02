@@ -58,7 +58,7 @@
         </div>
       @endif
 
-      <form class="card card--pad" method="POST" action="{{ route('buyer.upgrade-seller.submit') }}" enctype="multipart/form-data">
+      <form class="card card--pad" method="POST" action="{{ route('buyer.upgrade-seller.submit') }}" enctype="multipart/form-data" novalidate>
         @csrf
         <h3 style="font-size:16px;font-weight:800">Formulir Pengajuan Penjual</h3>
         <p class="small muted mt-4">Pastikan email kampus berakhiran <code>.ac.id</code> dan nomor WhatsApp aktif untuk koordinasi pesanan.</p>
@@ -83,18 +83,26 @@
             <label class="label" for="store_logo">Foto Logo Toko</label>
             <input id="store_logo" name="store_logo" type="file" accept="image/png,image/jpeg,image/webp" hidden>
 
-            {{-- Bagian A: Kotak Dropzone --}}
+            {{-- Bagian A: Kotak Dropzone (dengan pratinjau langsung di dalam kotak besar) --}}
             <div id="logo-dropzone" class="logo-dropzone" role="button" tabindex="0" aria-label="Unggah foto logo toko">
-              <div class="logo-dropzone__title">Seret &amp; lepas logo toko di sini</div>
-              <div class="logo-dropzone__icon">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 16V4"/>
-                  <path d="m7 9 5-5 5 5"/>
-                  <path d="M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/>
-                </svg>
+              <div id="logo-dropzone-empty" @if ($existingLogoUrl) style="display:none" @endif>
+                <div class="logo-dropzone__title">Seret &amp; lepas logo toko di sini</div>
+                <div class="logo-dropzone__icon">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 16V4"/>
+                    <path d="m7 9 5-5 5 5"/>
+                    <path d="M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/>
+                  </svg>
+                </div>
+                <div class="logo-dropzone__hint">
+                  Untuk hasil terbaik, gunakan logo minimal 500 x 500 piksel dalam format JPG, PNG, atau WEBP (maks. 2 MB).
+                </div>
               </div>
-              <div class="logo-dropzone__hint">
-                Untuk hasil terbaik, gunakan logo minimal 500 x 500 piksel dalam format JPG, PNG, atau WEBP (maks. 2 MB).
+
+              <div id="logo-dropzone-preview" class="logo-dropzone__preview" @if (! $existingLogoUrl) style="display:none" @endif>
+                <img id="logo-dropzone-img" class="logo-dropzone__preview-img" src="{{ $existingLogoUrl ?: '' }}" alt="Pratinjau logo toko">
+                <div id="logo-dropzone-name" class="logo-dropzone__preview-name">{{ $existingLogoUrl ? 'Logo toko tersimpan' : '' }}</div>
+                <button type="button" id="logo-dropzone-change-btn" class="fc-btn-secondary btn--sm">Ganti Logo</button>
               </div>
             </div>
 
@@ -265,17 +273,35 @@
         progressFill.style.width = '100%';
       });
 
+      var dzEmpty = document.getElementById('logo-dropzone-empty');
+      var dzPreview = document.getElementById('logo-dropzone-preview');
+      var dzImg = document.getElementById('logo-dropzone-img');
+      var dzName = document.getElementById('logo-dropzone-name');
+
       var reader = new FileReader();
       reader.onload = function (e) {
         img.src = e.target.result;
+        if (dzImg) dzImg.src = e.target.result;
+        if (dzName) dzName.textContent = file.name;
+        if (dzEmpty) dzEmpty.style.display = 'none';
+        if (dzPreview) dzPreview.style.display = 'flex';
       };
       reader.readAsDataURL(file);
     }
 
     function resetFile() {
+      var dzEmpty = document.getElementById('logo-dropzone-empty');
+      var dzPreview = document.getElementById('logo-dropzone-preview');
+      var dzImg = document.getElementById('logo-dropzone-img');
+      var dzName = document.getElementById('logo-dropzone-name');
+
       hasSelectedFile = false;
       input.value = '';
       img.src = '';
+      if (dzImg) dzImg.src = '';
+      if (dzName) dzName.textContent = '';
+      if (dzPreview) dzPreview.style.display = 'none';
+      if (dzEmpty) dzEmpty.style.display = '';
       card.style.display = 'none';
       progressFill.style.transition = 'none';
       progressFill.style.width = '0%';

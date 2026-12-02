@@ -20,7 +20,7 @@ RUN apt-get update \
         libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libonig-dev unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" pdo_pgsql pgsql mbstring zip gd bcmath \
-    && a2enmod rewrite headers \
+    && a2enmod rewrite headers expires deflate \
     && rm -rf /var/lib/apt/lists/*
 
 # DocumentRoot -> /var/www/html/public + izinkan .htaccess (mod_rewrite)
@@ -42,6 +42,6 @@ RUN composer dump-autoload --no-dev --optimize --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R ug+rwX storage bootstrap/cache
 
-# Render menyuntikkan variabel PORT; Apache dibuat mendengarkan port tersebut (default 80).
+# Render/Railway menyuntikkan variabel PORT; jalankan php artisan optimize saat startup untuk cache config, route, dan view.
 EXPOSE 80
-CMD ["sh", "-c", "sed -ri \"s/Listen 80/Listen ${PORT:-80}/\" /etc/apache2/ports.conf && sed -ri \"s/<VirtualHost \\*:80>/<VirtualHost *:${PORT:-80}>/\" /etc/apache2/sites-available/000-default.conf && php artisan config:clear >/dev/null 2>&1; exec apache2-foreground"]
+CMD ["sh", "-c", "sed -ri \"s/Listen 80/Listen ${PORT:-80}/\" /etc/apache2/ports.conf && sed -ri \"s/<VirtualHost \\*:80>/<VirtualHost *:${PORT:-80}>/\" /etc/apache2/sites-available/000-default.conf && php artisan optimize >/dev/null 2>&1 || true; exec apache2-foreground"]

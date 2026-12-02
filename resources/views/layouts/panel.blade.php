@@ -8,14 +8,13 @@
 
     $sellerActiveCount = 0;
     $sellerUnreadChatCount = 0;
+    $adminBadges = [];
     if ($isSeller && auth()->check()) {
-        $storeId = \App\Models\Store::where('user_id', auth()->id())->value('id');
-        if ($storeId) {
-            $sellerActiveCount = \App\Models\Order::where('store_id', $storeId)
-                ->whereBetween('order_status', [0, 2])
-                ->count();
-        }
-        $sellerUnreadChatCount = chat_unread_count('seller');
+        $sellerCounters = \App\Support\CacheHelper::sellerNavCounters((int) auth()->id());
+        $sellerActiveCount = $sellerCounters['active_orders'];
+        $sellerUnreadChatCount = $sellerCounters['unread_chat'];
+    } elseif (! $isSeller) {
+        $adminBadges = \App\Support\CacheHelper::adminNavBadges();
     }
 
     // [pola route aktif, route tujuan, label, ikon, badge]
@@ -32,15 +31,15 @@
         ]
         : [
             [['admin.dashboard'], 'admin.dashboard', 'Dashboard', 'grid', 0],
-            [['admin.verify'], 'admin.verify', 'Verifikasi Akun', 'shield', \App\Models\User::where('seller_verification_status', 'pending')->count()],
-            [['admin.bank-verifications*'], 'admin.bank-verifications', 'Verifikasi Rekening', 'wallet', \App\Models\Store::where('bank_verification_status', 'pending')->count()],
+            [['admin.verify'], 'admin.verify', 'Verifikasi Akun', 'shield', $adminBadges['pending_sellers'] ?? 0],
+            [['admin.bank-verifications*'], 'admin.bank-verifications', 'Verifikasi Rekening', 'wallet', $adminBadges['pending_banks'] ?? 0],
             [['admin.users'], 'admin.users', 'Pengguna', 'users', 0],
             [['admin.categories'], 'admin.categories', 'Kategori', 'tag', 0],
-            [['admin.moderation'], 'admin.moderation', 'Moderasi Produk', 'box', \App\Models\Product::where('moderation_status', 'pending')->count()],
-            [['admin.promotions*'], 'admin.promotions', 'Promosi', 'megaphone', \App\Models\Promotion::where('status', 'pending_approval')->count()],
+            [['admin.moderation'], 'admin.moderation', 'Moderasi Produk', 'box', $adminBadges['pending_products'] ?? 0],
+            [['admin.promotions*'], 'admin.promotions', 'Promosi', 'megaphone', $adminBadges['pending_promotions'] ?? 0],
             [['admin.transactions', 'admin.order'], 'admin.transactions', 'Transaksi', 'receipt', 0],
-            [['admin.disputes*'], 'admin.disputes', 'Sengketa', 'alert', \App\Models\Dispute::where('status', 'open')->count()],
-            [['admin.payouts*'], 'admin.payouts', 'Pencairan Dana', 'wallet', \App\Models\Withdrawal::where('status', 'pending')->count()],
+            [['admin.disputes*'], 'admin.disputes', 'Sengketa', 'alert', $adminBadges['open_disputes'] ?? 0],
+            [['admin.payouts*'], 'admin.payouts', 'Pencairan Dana', 'wallet', $adminBadges['pending_withdrawals'] ?? 0],
         ];
 
     $homeRoute = $isSeller ? 'seller.dashboard' : 'admin.dashboard';

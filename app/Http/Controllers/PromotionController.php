@@ -580,6 +580,8 @@ class PromotionController extends Controller
             }
         }
 
+        \App\Support\CacheHelper::clearPromotions();
+
         return back()->with('toast', [
             'msg' => "Promosi \"{$promotion->product?->name}\" disetujui dan langsung tayang di semua penempatan hingga 23.59 WIB.",
             'ok' => true,
@@ -604,6 +606,8 @@ class PromotionController extends Controller
             'payment_status' => 'refunded',
             'rejection_reason' => $reason,
         ]);
+
+        \App\Support\CacheHelper::clearPromotions();
 
         $seller = $promotion->store?->user;
         if ($seller) {

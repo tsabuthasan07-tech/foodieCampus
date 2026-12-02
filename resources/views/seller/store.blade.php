@@ -68,9 +68,29 @@
               <h3 style="font-size:15px;font-weight:800">Jam Aktif &amp; Jadwal Kosong Kuliah</h3>
               <p class="tiny muted mt-4">Klik salah satu hari di bawah untuk membuka pengaturan jam kosong kuliah dan menyimpannya langsung.</p>
             </div>
-            <button type="button" class="btn btn--outline btn--sm" id="fc-copy-hours-btn">
-              Samakan ke semua hari aktif
-            </button>
+            <div class="fc-copy-hours-dd" id="fc-copy-hours-dd">
+              <button type="button" class="fc-copy-hours-dd__trigger" id="fc-copy-hours-trigger" aria-expanded="false" aria-haspopup="true">
+                <span>Samakan semua hari</span>
+                <svg class="fc-copy-hours-dd__chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="fc-copy-hours-dd__panel" id="fc-copy-hours-panel" hidden>
+                <div class="small strong" style="color:#0F172A">Salin jadwal dari hari:</div>
+                <div class="fc-copy-hours-dd__list" id="fc-copy-hours-list">
+                  @foreach ($days as $idxDay => $dOpt)
+                    <label class="fc-copy-hours-dd__opt">
+                      <span class="row" style="gap:0;align-items:center">
+                        <input type="radio" name="fc_copy_source_day" value="{{ $dOpt }}" @checked($idxDay === 0)>
+                        <span>{{ $dOpt }}</span>
+                      </span>
+                      <span class="tiny muted" data-copy-day-hint="{{ $dOpt }}"></span>
+                    </label>
+                  @endforeach
+                </div>
+                <button type="button" class="fc-btn-primary btn--block btn--sm mt-12" id="fc-apply-copy-hours-btn">
+                  Terapkan ke Semua Hari
+                </button>
+              </div>
+            </div>
           </div>
 
           {{-- Baris Horizontal Pill Hari --}}
@@ -294,8 +314,12 @@
           </div>
 
           <div class="row mt-16" style="justify-content:flex-end">
-            <button type="button" class="fc-day-save-btn" id="fc-save-bank-btn">
-              Simpan &amp; Ajukan Verifikasi
+            <button type="button"
+                    class="{{ $bankStatus === 'pending' ? 'fc-day-save-btn fc-bank-btn-locked' : 'fc-day-save-btn' }}"
+                    id="fc-save-bank-btn"
+                    data-initial-status="{{ $bankStatus }}"
+                    @disabled($bankStatus === 'pending')>
+              {{ $bankStatus === 'pending' ? 'Menunggu Verifikasi' : 'Simpan & Ajukan Verifikasi' }}
             </button>
           </div>
         </div>
@@ -623,38 +647,77 @@
       }
     });
 
-    // Samakan ke semua hari aktif
-    if (copyBtn) {
-      copyBtn.addEventListener('click', function () {
-        var activeDays = days.filter(function (d) {
-          var cb = getEnableCheckbox(d);
-          return cb && cb.checked;
-        });
+    // Custom Dropdown "Samakan semua hari"
+    var copyDd = document.getElementById('fc-copy-hours-dd');
+    var copyTrigger = document.getElementById('fc-copy-hours-trigger');
+    var copyPanel = document.getElementById('fc-copy-hours-panel');
+    var applyCopyBtn = document.getElementById('fc-apply-copy-hours-btn');
 
-        if (activeDays.length < 2) {
-          showToast('Aktifkan minimal 2 hari untuk menyamakan jadwal.', false);
-          return;
-        }
+    function syncCopyDayHints() {
+      if (!copyDd) return;
+      days.forEach(function (d) {
+        var hint = copyDd.querySelector('[data-copy-day-hint="' + d + '"]');
+        if (!hint) return;
+        var cb = getEnableCheckbox(d);
+        var slots = (cb && cb.checked) ? readSlots(d) : [];
+        hint.textContent = slots.length ? (slots.length + ' slot') : 'Kosong';
+      });
+    }
 
-        var sourceDay = (openDay && activeDays.indexOf(openDay) !== -1) ? openDay : activeDays[0];
-        var sourceSlots = readSlots(sourceDay);
+    function setCopyDdOpen(open) {
+      if (!copyDd || !copyTrigger || !copyPanel) return;
+      if (open) syncCopyDayHints();
+      copyDd.classList.toggle('is-open', open);
+      copyTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      copyPanel.hidden = !open;
+    }
+
+    if (copyTrigger && copyDd) {
+      copyTrigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setCopyDdOpen(!copyDd.classList.contains('is-open'));
+      });
+      document.addEventListener('click', function (e) {
+        if (!copyDd.contains(e.target)) setCopyDdOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setCopyDdOpen(false);
+      });
+    }
+
+    if (applyCopyBtn && copyDd) {
+      applyCopyBtn.addEventListener('click', function () {
+        var chosenRadio = copyDd.querySelector('input[name="fc_copy_source_day"]:checked');
+        var sourceDay = chosenRadio ? chosenRadio.value : days[0];
+        var sourceCb = getEnableCheckbox(sourceDay);
+        var sourceSlots = (sourceCb && sourceCb.checked) ? readSlots(sourceDay) : [];
+
         if (!sourceSlots.length) {
-          showToast('Hari ' + sourceDay + ' belum memiliki rentang jam kosong.', false);
+          showToast('Hari ' + sourceDay + ' belum memiliki rentang jam aktif. Atur dulu jadwal hari ' + sourceDay + '.', false);
           return;
         }
 
-        activeDays.forEach(function (d) {
+        var copiedCount = 0;
+        days.forEach(function (d) {
           if (d === sourceDay) return;
+          var cb = getEnableCheckbox(d);
+          if (cb && !cb.checked) {
+            cb.checked = true;
+            syncDayVisibility(d);
+          }
           var listEl = getSlotsList(d);
           if (!listEl) return;
           listEl.innerHTML = '';
           sourceSlots.forEach(function (s) {
             appendSlotRow(d, s.start, s.end);
           });
-          setDayBadge(d, false, 'Disalin dari ' + sourceDay + ' — klik Simpan Jadwal ' + d + ' atau Simpan Profil Toko');
+          setDayDot(d, true);
+          setDayBadge(d, false, 'Disalin dari ' + sourceDay + ' — klik Simpan Profil Toko untuk menyimpan');
+          copiedCount++;
         });
 
-        showToast('Jam dari hari ' + sourceDay + ' disalin ke ' + (activeDays.length - 1) + ' hari aktif lainnya.', true);
+        setCopyDdOpen(false);
+        showToast('Jadwal hari ' + sourceDay + ' berhasil disalin ke ' + copiedCount + ' hari lainnya. Klik "Simpan Profil Toko" untuk menyimpan.', true);
       });
     }
 
@@ -873,6 +936,52 @@
 
     syncBankValidationUI();
 
+    var bankSavedSnapshot = {
+      name: bankInput ? (bankInput.value || '') : '',
+      num: bankNumInput ? (bankNumInput.value || '') : '',
+      holder: bankHolderInput ? (bankHolderInput.value || '').trim() : ''
+    };
+    var currentBankStatus = saveBankBtn ? (saveBankBtn.getAttribute('data-initial-status') || 'unsubmitted') : 'unsubmitted';
+
+    function lockBankBtnPending() {
+      if (!saveBankBtn) return;
+      saveBankBtn.disabled = true;
+      saveBankBtn.classList.add('fc-bank-btn-locked');
+      saveBankBtn.textContent = 'Menunggu Verifikasi';
+    }
+
+    function unlockBankBtnEditable() {
+      if (!saveBankBtn) return;
+      saveBankBtn.disabled = false;
+      saveBankBtn.classList.remove('fc-bank-btn-locked');
+      saveBankBtn.textContent = 'Simpan & Ajukan Verifikasi';
+    }
+
+    function handleBankFieldEdited() {
+      if (currentBankStatus !== 'pending') return;
+      var changed = (bankInput && (bankInput.value || '') !== bankSavedSnapshot.name)
+        || (bankNumInput && (bankNumInput.value || '') !== bankSavedSnapshot.num)
+        || (bankHolderInput && (bankHolderInput.value || '').trim() !== bankSavedSnapshot.holder);
+      if (changed) {
+        unlockBankBtnEditable();
+      } else {
+        lockBankBtnPending();
+      }
+    }
+
+    [bankInput, bankNumInput, bankHolderInput].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener('input', handleBankFieldEdited);
+      el.addEventListener('change', handleBankFieldEdited);
+    });
+    if (customSelect) {
+      customSelect.addEventListener('click', function (e) {
+        if (e.target.closest('[data-bank-opt]')) {
+          setTimeout(handleBankFieldEdited, 0);
+        }
+      });
+    }
+
     if (saveBankBtn) {
       saveBankBtn.addEventListener('click', function () {
         var info = getActiveRule();
@@ -905,9 +1014,9 @@
           return;
         }
 
-        var origText = saveBankBtn.textContent;
+        var succeededPending = false;
         saveBankBtn.disabled = true;
-        saveBankBtn.textContent = 'Mengajukan…';
+        saveBankBtn.textContent = 'Menyimpan…';
 
         fetch(saveBankUrl, {
           method: 'PATCH',
@@ -930,6 +1039,8 @@
           .then(function (res) {
             if (res.status >= 200 && res.status < 300 && res.body && res.body.ok) {
               var st = res.body.status || 'pending';
+              currentBankStatus = st;
+              bankSavedSnapshot = { name: bName, num: bNum, holder: bHolder };
               if (bankBanner && bankBannerText) {
                 bankBanner.className = 'fc-bank-banner fc-bank-banner--' + st + ' mt-16';
                 if (st === 'pending') {
@@ -942,6 +1053,10 @@
                 bankChip.className = 'fc-bank-chip fc-bank-chip--' + st;
                 bankChip.textContent = st === 'verified' ? '✓ Terverifikasi' : '● Menunggu Verifikasi';
               }
+              if (st === 'pending') {
+                succeededPending = true;
+                lockBankBtnPending();
+              }
               showToast(res.body.message || 'Data rekening berhasil diajukan untuk verifikasi admin.', true);
             } else {
               showToast((res.body && res.body.message) || 'Gagal menyimpan data rekening.', false);
@@ -951,8 +1066,9 @@
             showToast('Terjadi kendala jaringan saat menyimpan rekening.', false);
           })
           .finally(function () {
-            saveBankBtn.disabled = false;
-            saveBankBtn.textContent = origText;
+            if (!succeededPending) {
+              unlockBankBtnEditable();
+            }
           });
       });
     }

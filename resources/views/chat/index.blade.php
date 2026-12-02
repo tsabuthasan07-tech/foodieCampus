@@ -237,7 +237,7 @@
                             @if ($nextSlotLabel)
                               <div class="tiny muted mt-4">Buka kembali: <b>{{ $nextSlotLabel }}</b></div>
                             @endif
-                            <div class="tiny muted mt-4">Penjual sedang tidak melayani pesanan di luar jam aktif (sedang kuliah, beristirahat, atau belum buka). Silakan pesan kembali saat toko buka.</div>
+                            <div class="tiny muted mt-4">Penjual sedang tidak melayani pesanan di luar jam aktif. Silakan pesan kembali saat toko buka.</div>
                           @endif
                         </div>
 

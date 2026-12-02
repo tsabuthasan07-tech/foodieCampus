@@ -19,7 +19,9 @@ class ViewPresenter
             return null;
         }
 
-        $storeName = $u->relationLoaded('store') ? $u->store?->name : $u->store()->value('name');
+        $storeName = $u->role === 'seller'
+            ? ($u->relationLoaded('store') ? $u->store?->name : $u->store()->value('name'))
+            : null;
 
         return [
             'id' => $u->id,

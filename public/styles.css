@@ -559,6 +559,330 @@ label.fc-btn-secondary:hover,
   border-radius: 14px;
 }
 
+/* ============================================================================
+   UI POLISH PACK: VALIDATION POPOVER, SOLID BADGES, STORE HOURS, VERIFY & LOGO
+   ============================================================================ */
+
+/* 1. Custom Validation Popover (replaces native browser tooltip) */
+.fc-field-invalid {
+  border-color: #EA580C !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.16) !important;
+}
+
+.fc-val-popover {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  background: #FFFFFF;
+  border: 1px solid #FDBA74;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1E293B;
+  line-height: 1.4;
+  z-index: 40;
+  max-width: 100%;
+}
+
+.fc-val-popover__ico {
+  display: inline-flex;
+  color: #EA580C;
+  flex-shrink: 0;
+}
+
+.fc-val-popover--danger {
+  border-color: #FECACA;
+}
+
+.fc-val-popover--danger .fc-val-popover__ico {
+  color: #DC2626;
+}
+
+/* 2. Solid Status Badges with Crisp White Text */
+.fc-status-pill,
+.fc-bank-chip,
+.fc-day-save-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 0 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.fc-status-pill--active,
+.fc-bank-chip--verified,
+.fc-day-save-badge.is-saved,
+.badge.badge--green,
+.badge.badge--done {
+  background: #16A34A !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
+
+.fc-status-pill--away,
+.fc-bank-chip--pending,
+.fc-day-save-badge.is-unsaved,
+.badge.badge--wait {
+  background: #EA580C !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
+
+.fc-bank-chip--rejected,
+.badge.badge--cancel {
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
+
+.fc-status-pill--active svg,
+.fc-status-pill--away svg,
+.badge.badge--green svg,
+.badge.badge--done svg,
+.badge.badge--wait svg,
+.badge.badge--cancel svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+/* 3. Bank Account Locked Button ("Menunggu Verifikasi") */
+.fc-bank-btn-locked,
+#fc-save-bank-btn:disabled {
+  background: #E2E8F0 !important;
+  color: #64748B !important;
+  border: 0 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* 4. Compact Active Hours Box on Buyer Store Profile */
+.fc-active-hours-block--compact {
+  max-width: 480px;
+}
+
+.fc-active-hours-block--compact .fc-hours-week-row {
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+/* 5. Seller Active Hours Buttons & Custom "Samakan Semua Hari" Dropdown */
+.fc-slot-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 0 !important;
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.22);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.fc-slot-del-btn:hover {
+  background: #B91C1C !important;
+  box-shadow: 0 4px 10px rgba(185, 28, 28, 0.28);
+}
+
+.fc-slot-del-btn:active {
+  transform: scale(0.98);
+}
+
+.fc-add-slot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: #FFEDD5 !important;
+  color: #C2410C !important;
+  border: 1px solid #FDBA74 !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(234, 88, 12, 0.12);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.fc-add-slot-btn:hover {
+  background: #FED7AA !important;
+}
+
+.fc-copy-hours-dd {
+  position: relative;
+  display: inline-block;
+}
+
+.fc-copy-hours-dd__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1px solid #FED7AA;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fc-copy-hours-dd__trigger:hover,
+.fc-copy-hours-dd.is-open .fc-copy-hours-dd__trigger {
+  border-color: #EA580C;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+}
+
+.fc-copy-hours-dd__chev {
+  color: #EA580C;
+  transition: transform 0.2s ease;
+}
+
+.fc-copy-hours-dd.is-open .fc-copy-hours-dd__chev {
+  transform: rotate(180deg);
+}
+
+.fc-copy-hours-dd__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 260px;
+  background: #FFFFFF;
+  border: 1px solid #FED7AA;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.15);
+  padding: 12px;
+  z-index: 45;
+}
+
+.fc-copy-hours-dd__panel[hidden] {
+  display: none !important;
+}
+
+.fc-copy-hours-dd__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.fc-copy-hours-dd__opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1E293B;
+  transition: background-color 0.15s ease;
+}
+
+.fc-copy-hours-dd__opt:hover {
+  background: #FFF7ED;
+  color: #EA580C;
+}
+
+.fc-copy-hours-dd__opt input {
+  accent-color: #EA580C;
+  margin-right: 8px;
+}
+
+/* 6. Admin Seller Verification Action Row (Setujui -> Tolak -> Alasan) */
+.verify-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .verify-card__actions {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.verify-card__reject-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .verify-card__reject-form {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.verify-card__reject-field {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.verify-card__reject-input {
+  width: 100%;
+  border-radius: 12px !important;
+  border: 1.5px solid #CBD5E1 !important;
+}
+
+.verify-card__reject-input:focus {
+  border-color: #EA580C !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14) !important;
+}
+
+/* 7. Seller Application Form Logo Preview inside Big Dropzone */
+.logo-dropzone__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.logo-dropzone__preview-img {
+  width: 112px;
+  height: 112px;
+  border-radius: 16px;
+  object-fit: cover;
+  border: 2px solid #FED7AA;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.14);
+}
+
+.logo-dropzone__preview-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0F172A;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .btn--block {
   width: 100%;
 }
@@ -11016,9 +11340,9 @@ html, body {
 
 .fc-min-card {
   background: #FFFFFF;
-  border: 1px solid #F5B49A;
+  border: 1px solid rgba(254, 215, 170, 0.78);
   border-radius: 16px;
-  padding: 14px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
@@ -11029,7 +11353,7 @@ html, body {
 @media (hover: hover) {
   .fc-min-card:hover {
     transform: translateY(-3px);
-    border-color: #EA580C;
+    border-color: #FDBA74;
     box-shadow: 0 10px 24px rgba(234, 88, 12, 0.11);
   }
 }
@@ -11905,4 +12229,328 @@ label.fc-btn-upload:hover,
   padding: 14px 22px;
   font-size: 15px;
   border-radius: 14px;
+}
+
+/* ============================================================================
+   UI POLISH PACK: VALIDATION POPOVER, SOLID BADGES, STORE HOURS, VERIFY & LOGO
+   ============================================================================ */
+
+/* 1. Custom Validation Popover (replaces native browser tooltip) */
+.fc-field-invalid {
+  border-color: #EA580C !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.16) !important;
+}
+
+.fc-val-popover {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  background: #FFFFFF;
+  border: 1px solid #FDBA74;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1E293B;
+  line-height: 1.4;
+  z-index: 40;
+  max-width: 100%;
+}
+
+.fc-val-popover__ico {
+  display: inline-flex;
+  color: #EA580C;
+  flex-shrink: 0;
+}
+
+.fc-val-popover--danger {
+  border-color: #FECACA;
+}
+
+.fc-val-popover--danger .fc-val-popover__ico {
+  color: #DC2626;
+}
+
+/* 2. Solid Status Badges with Crisp White Text */
+.fc-status-pill,
+.fc-bank-chip,
+.fc-day-save-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 0 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.fc-status-pill--active,
+.fc-bank-chip--verified,
+.fc-day-save-badge.is-saved,
+.badge.badge--green,
+.badge.badge--done {
+  background: #16A34A !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
+
+.fc-status-pill--away,
+.fc-bank-chip--pending,
+.fc-day-save-badge.is-unsaved,
+.badge.badge--wait {
+  background: #EA580C !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
+
+.fc-bank-chip--rejected,
+.badge.badge--cancel {
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
+
+.fc-status-pill--active svg,
+.fc-status-pill--away svg,
+.badge.badge--green svg,
+.badge.badge--done svg,
+.badge.badge--wait svg,
+.badge.badge--cancel svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+/* 3. Bank Account Locked Button ("Menunggu Verifikasi") */
+.fc-bank-btn-locked,
+#fc-save-bank-btn:disabled {
+  background: #E2E8F0 !important;
+  color: #64748B !important;
+  border: 0 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* 4. Compact Active Hours Box on Buyer Store Profile */
+.fc-active-hours-block--compact {
+  max-width: 480px;
+}
+
+.fc-active-hours-block--compact .fc-hours-week-row {
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+/* 5. Seller Active Hours Buttons & Custom "Samakan Semua Hari" Dropdown */
+.fc-slot-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 0 !important;
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.22);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.fc-slot-del-btn:hover {
+  background: #B91C1C !important;
+  box-shadow: 0 4px 10px rgba(185, 28, 28, 0.28);
+}
+
+.fc-slot-del-btn:active {
+  transform: scale(0.98);
+}
+
+.fc-add-slot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: #FFEDD5 !important;
+  color: #C2410C !important;
+  border: 1px solid #FDBA74 !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(234, 88, 12, 0.12);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.fc-add-slot-btn:hover {
+  background: #FED7AA !important;
+}
+
+.fc-copy-hours-dd {
+  position: relative;
+  display: inline-block;
+}
+
+.fc-copy-hours-dd__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1px solid #FED7AA;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fc-copy-hours-dd__trigger:hover,
+.fc-copy-hours-dd.is-open .fc-copy-hours-dd__trigger {
+  border-color: #EA580C;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+}
+
+.fc-copy-hours-dd__chev {
+  color: #EA580C;
+  transition: transform 0.2s ease;
+}
+
+.fc-copy-hours-dd.is-open .fc-copy-hours-dd__chev {
+  transform: rotate(180deg);
+}
+
+.fc-copy-hours-dd__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 260px;
+  background: #FFFFFF;
+  border: 1px solid #FED7AA;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.15);
+  padding: 12px;
+  z-index: 45;
+}
+
+.fc-copy-hours-dd__panel[hidden] {
+  display: none !important;
+}
+
+.fc-copy-hours-dd__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.fc-copy-hours-dd__opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1E293B;
+  transition: background-color 0.15s ease;
+}
+
+.fc-copy-hours-dd__opt:hover {
+  background: #FFF7ED;
+  color: #EA580C;
+}
+
+.fc-copy-hours-dd__opt input {
+  accent-color: #EA580C;
+  margin-right: 8px;
+}
+
+/* 6. Admin Seller Verification Action Row (Setujui -> Tolak -> Alasan) */
+.verify-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .verify-card__actions {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.verify-card__reject-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .verify-card__reject-form {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.verify-card__reject-field {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.verify-card__reject-input {
+  width: 100%;
+  border-radius: 12px !important;
+  border: 1.5px solid #CBD5E1 !important;
+}
+
+.verify-card__reject-input:focus {
+  border-color: #EA580C !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14) !important;
+}
+
+/* 7. Seller Application Form Logo Preview inside Big Dropzone */
+.logo-dropzone__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.logo-dropzone__preview-img {
+  width: 112px;
+  height: 112px;
+  border-radius: 16px;
+  object-fit: cover;
+  border: 2px solid #FED7AA;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.14);
+}
+
+.logo-dropzone__preview-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0F172A;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

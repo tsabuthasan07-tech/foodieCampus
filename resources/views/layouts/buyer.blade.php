@@ -11,17 +11,18 @@
         request()->routeIs('buyer.profile', 'buyer.notifications') => 'profile',
         default => '',
     };
-    $cartCount = auth()->check()
-        ? (int) \App\Models\CartItem::where('user_id', auth()->id())->sum('qty')
-        : 0;
-    $buyerUnreadChatCount = auth()->check() ? chat_unread_count('buyer') : 0;
-
+    $cartCount = 0;
+    $buyerUnreadChatCount = 0;
     $unreadNotifCount = 0;
     $headerNotifications = [];
     if (auth()->check()) {
+        $navCounters = \App\Support\CacheHelper::buyerNavCounters((int) auth()->id());
+        $cartCount = $navCounters['cart_count'];
+        $buyerUnreadChatCount = $navCounters['unread_chat'];
+        $unreadNotifCount = $navCounters['unread_notif'];
+
         try {
             $authUser = auth()->user();
-            $unreadNotifCount = (int) $authUser->unreadNotifications()->count();
             $headerNotifications = $authUser->notifications()
                 ->latest('created_at')
                 ->limit(7)

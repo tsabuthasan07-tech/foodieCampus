@@ -40,19 +40,30 @@ class CloudinaryService
     }
 
     /**
-     * Sisipkan transformasi otomatis f_auto,q_auto tepat setelah /upload/.
+     * Sisipkan transformasi otomatis f_auto,q_auto (dan lebar responsif w_{width},c_limit jika diminta)
+     * tepat setelah /upload/ untuk URL res.cloudinary.com.
      */
-    public static function optimizeUrl(string $url): string
+    public static function optimizeUrl(string $url, ?int $width = null): string
     {
         if (! str_contains($url, 'res.cloudinary.com') || ! str_contains($url, '/upload/')) {
             return $url;
         }
 
-        if (str_contains($url, '/upload/f_auto,q_auto/')) {
+        $transform = $width && $width > 0
+            ? "f_auto,q_auto,w_{$width},c_limit"
+            : 'f_auto,q_auto';
+
+        // Jika sudah ada segmen f_auto,q_auto tanpa lebar, upgrade dengan w_{width},c_limit bila width diberikan
+        if ($width && $width > 0 && str_contains($url, '/upload/f_auto,q_auto/')) {
+            return preg_replace('#/upload/f_auto,q_auto/#', "/upload/{$transform}/", $url, 1) ?? $url;
+        }
+
+        // Lewati jika segmen tepat setelah /upload/ sudah berupa transformasi kustom
+        if (preg_match('#/upload/(?:[a-z]{1,3}_[^/]+)(?:,[a-z]{1,3}_[^/]+)*/#', $url) === 1) {
             return $url;
         }
 
-        return preg_replace('#/upload/#', '/upload/f_auto,q_auto/', $url, 1) ?? $url;
+        return preg_replace('#/upload/#', "/upload/{$transform}/", $url, 1) ?? $url;
     }
 
     /**
