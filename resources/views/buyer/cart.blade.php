@@ -65,8 +65,22 @@
           <div class="summary-row"><span>Pengiriman</span><strong>Ambil sendiri</strong></div>
           <div class="summary-row summary-row--total"><span>Total</span><strong>{{ rp($subtotal + \App\Models\Order::buyerServiceFee()) }}</strong></div>
         </div>
-        <a class="btn btn--block btn--lg mt-16" href="{{ route('buyer.checkout') }}">Lanjut ke checkout {{ icon('chevron', 16) }}</a>
-        <div class="alert alert--info mt-16">{{ icon('clock', 15) }}<span>Pesanan dikunci setelah penjual mengonfirmasi. Pastikan jadwal dan titik temu sudah sesuai.</span></div>
+        @if (! empty($storeOutsideActiveHours))
+          <div class="alert alert--red mt-16">
+            {{ icon('clock', 15) }}
+            <span>
+              <b>Toko sedang di luar jam aktif.</b>
+              @if (! empty($storeNextOpenLabel))
+                Buka kembali: <b>{{ $storeNextOpenLabel }}</b>.
+              @endif
+              <br>Penjual sedang tidak melayani pesanan di luar jam aktif (sedang kuliah, beristirahat, atau belum buka). Silakan pesan kembali saat toko buka.
+            </span>
+          </div>
+          <button class="fc-btn-closed btn--block btn--lg mt-16" type="button" disabled>Toko Sedang Tutup</button>
+        @else
+          <a class="btn btn--block btn--lg mt-16" href="{{ route('buyer.checkout') }}">Lanjut ke checkout {{ icon('chevron', 16) }}</a>
+          <div class="alert alert--info mt-16">{{ icon('clock', 15) }}<span>Pesanan dikunci setelah penjual mengonfirmasi. Pastikan jadwal dan titik temu sudah sesuai.</span></div>
+        @endif
       </div>
     </div>
   @endif

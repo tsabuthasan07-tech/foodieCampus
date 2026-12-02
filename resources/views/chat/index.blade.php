@@ -221,7 +221,7 @@
                               id="fc-hours-pop-trigger"
                               aria-expanded="false"
                               aria-haspopup="true">
-                        <span>• {{ ! $hasSchedule ? 'Jam Fleksibel' : ($isSellerActiveNow ? 'Aktif' : 'Sedang Kuliah') }}</span>
+                        <span>• {{ ! $hasSchedule ? 'Jam Fleksibel' : ($isSellerActiveNow ? 'Aktif' : 'Di Luar Jam Aktif') }}</span>
                         <svg class="fc-hours-badge__chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                       </button>
 
@@ -229,14 +229,15 @@
                         <div class="fc-hours-popover__head">
                           @if (! $hasSchedule)
                             <div class="fc-hours-popover__status is-neutral">● Jam aktif fleksibel</div>
-                            <div class="tiny muted mt-4">Penjual belum mengatur jadwal kuliah tetap.</div>
+                            <div class="tiny muted mt-4">Penjual belum mengatur jadwal jam aktif tetap.</div>
                           @elseif ($isSellerActiveNow)
                             <div class="fc-hours-popover__status is-active">● Sedang Aktif sampai {{ $activeUntil }}</div>
                           @else
-                            <div class="fc-hours-popover__status is-away">● Di Luar Jam Aktif (Sedang Kuliah)</div>
+                            <div class="fc-hours-popover__status is-away">● Di Luar Jam Aktif</div>
                             @if ($nextSlotLabel)
-                              <div class="tiny muted mt-4">Aktif lagi: <b>{{ $nextSlotLabel }}</b></div>
+                              <div class="tiny muted mt-4">Buka kembali: <b>{{ $nextSlotLabel }}</b></div>
                             @endif
+                            <div class="tiny muted mt-4">Penjual sedang tidak melayani pesanan di luar jam aktif (sedang kuliah, beristirahat, atau belum buka). Silakan pesan kembali saat toko buka.</div>
                           @endif
                         </div>
 

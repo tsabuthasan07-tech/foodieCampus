@@ -28,11 +28,14 @@
   {{-- Seluruh Daftar Pengguna --}}
   <div class="card mt-16">
     <div class="card-head"><h3>Semua Pengguna Terdaftar</h3><span class="small muted">{{ count($users) }} total</span></div>
-    <div class="table-wrap"><table class="table">
-      <thead><tr><th>Pengguna</th><th>Email</th><th>Role</th><th>Status &amp; Strike</th></tr></thead>
+    <div class="table-wrap fc-table-scroll"><table class="table">
+      <thead><tr><th>Pengguna</th><th>Email</th><th>Role</th><th>Status &amp; Strike</th><th style="text-align:right">Aksi</th></tr></thead>
       <tbody>
         @foreach ($users as $u)
-          @php $active = $u['status'] === 'Aktif'; @endphp
+          @php
+            $active = $u['status'] === 'Aktif';
+            $isAdminRow = ($u['role_raw'] ?? '') === 'admin';
+          @endphp
           <tr>
             <td>
               <div class="row">
@@ -56,9 +59,107 @@
                 <span class="tiny muted" style="margin-left:6px">Strike: {{ $u['strike_count'] }}</span>
               @endif
             </td>
+            <td style="text-align:right;white-space:nowrap">
+              @if (! $isAdminRow)
+                <button
+                  type="button"
+                  class="fc-btn-danger-soft btn--sm"
+                  data-delete-user-btn
+                  data-user-name="{{ $u['name'] }}"
+                  data-user-email="{{ $u['email'] }}"
+                  data-delete-url="{{ route('admin.users.destroy', $u['id']) }}">
+                  {{ icon('trash', 13) }} Hapus Akun
+                </button>
+              @else
+                <span class="tiny muted">—</span>
+              @endif
+            </td>
           </tr>
         @endforeach
       </tbody>
     </table></div>
   </div>
 @endsection
+
+@push('modals')
+  <div id="fc-delete-user-modal" class="fc-confirm-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="fc-delete-user-title">
+    <div class="fc-confirm-modal">
+      <div class="fc-confirm-modal__head">
+        <div class="fc-confirm-modal__icon" aria-hidden="true">{{ icon('trash', 20) }}</div>
+        <div>
+          <h3 id="fc-delete-user-title" class="fc-confirm-modal__title">Hapus Akun Pengguna?</h3>
+          <p class="tiny muted" style="margin:2px 0 0">Tindakan ini bersifat permanen untuk akun terkait.</p>
+        </div>
+      </div>
+
+      <div class="fc-confirm-modal__target">
+        <div class="strong" id="fc-delete-user-name">—</div>
+        <div class="small muted" id="fc-delete-user-email">—</div>
+      </div>
+
+      <p class="fc-confirm-modal__desc">
+        Data pribadi pengguna akan dianonimkan, produk toko akan dinonaktifkan, dan tindakan ini tidak dapat dibatalkan. Riwayat transaksi tetap disimpan untuk kebutuhan arsip.
+      </p>
+
+      <form id="fc-delete-user-form" method="POST" action="">
+        @csrf
+        @method('DELETE')
+        <div class="fc-confirm-modal__actions">
+          <button type="button" class="fc-btn-secondary" id="fc-delete-user-cancel">Batal</button>
+          <button type="submit" class="fc-btn-danger-soft">{{ icon('trash', 14) }} Ya, Hapus Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+@endpush
+
+@push('scripts')
+  <script>
+    (function () {
+      var modal = document.getElementById('fc-delete-user-modal');
+      var form = document.getElementById('fc-delete-user-form');
+      var nameEl = document.getElementById('fc-delete-user-name');
+      var emailEl = document.getElementById('fc-delete-user-email');
+      var cancelBtn = document.getElementById('fc-delete-user-cancel');
+      if (!modal || !form) return;
+
+      function openModal(name, email, url) {
+        nameEl.textContent = name || 'Pengguna';
+        emailEl.textContent = email || '—';
+        form.setAttribute('action', url || '');
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+        modal.hidden = true;
+        document.body.style.overflow = '';
+      }
+
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-delete-user-btn]');
+        if (btn) {
+          openModal(
+            btn.getAttribute('data-user-name'),
+            btn.getAttribute('data-user-email'),
+            btn.getAttribute('data-delete-url')
+          );
+          return;
+        }
+        if (e.target === modal) {
+          closeModal();
+        }
+      });
+
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', closeModal);
+      }
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.hidden) {
+          closeModal();
+        }
+      });
+    })();
+  </script>
+@endpush

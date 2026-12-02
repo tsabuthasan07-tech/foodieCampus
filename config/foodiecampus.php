@@ -25,6 +25,8 @@ return [
     'contact' => [
         'location' => 'Lingkungan Kampus UIN Walisongo, Semarang',
         'email' => null,
+        'whatsapp_number' => '6287741938973',
+        'whatsapp_display' => '+62 877-4193-8973',
         'instagram_handle' => null,
         'instagram_url' => null,
         'support_hours' => 'Senin – Sabtu, 07.00 – 20.00 WIB',

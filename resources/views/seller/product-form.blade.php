@@ -286,8 +286,7 @@
       </div>
 
       <div class="product-upload-actions mt-16">
-        <button type="button" id="product-btn-cancel" class="product-btn-cancel">Cancel</button>
-        <button type="button" id="product-btn-pick-other" class="fc-btn-upload btn--sm" style="border-radius:9999px;display:none">Pilih File Lain</button>
+        <button type="button" id="product-btn-pick-other" class="product-btn-pick-other">Pilih File Lain</button>
         <button type="button" id="product-btn-upload" class="product-btn-upload" disabled>Upload</button>
       </div>
     </div>
@@ -446,7 +445,6 @@
       if (zoomBar) zoomBar.style.display = 'none';
       box.classList.remove('has-preview');
       if (uploadBtn) uploadBtn.disabled = true;
-      if (pickOtherBtn) pickOtherBtn.style.display = 'none';
     }
 
     function openCropperForSlot(idx, preloadedFile) {
@@ -875,7 +873,7 @@
                 '</label>' +
                 '<div class="option-req-hint"></div>' +
               '</div>' +
-              '<div class="tiny muted mt-12" style="display:grid;grid-template-columns:1fr 140px 64px;gap:8px"><span>Nama Pilihan</span><span>Tambahan Harga (Rp)</span><span></span></div>' +
+              '<div class="mt-12" style="display:grid;grid-template-columns:1fr 140px 64px;gap:8px;font-size:12px;font-weight:600;color:#334155"><span>Nama Pilihan</span><span>Tambahan Harga (Rp)</span><span></span></div>' +
               '<div class="stack mt-8 option-rows-wrap" style="gap:8px"></div>' +
               '<button type="button" class="btn btn--outline btn--sm mt-12 add-opt-row-btn">+ Tambah Pilihan</button>' +
             '</div>' +

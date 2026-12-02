@@ -219,3 +219,26 @@ if (! function_exists('category_icon')) {
         return new \Illuminate\Support\HtmlString($svg);
     }
 }
+
+if (! function_exists('admin_whatsapp_url')) {
+    /**
+     * Bangun tautan WhatsApp resmi Admin Kampus FoodieCampus dengan template pesan terisi otomatis.
+     */
+    function admin_whatsapp_url(?string $orderCode = null): string
+    {
+        $number = preg_replace('/\D+/', '', (string) config('foodiecampus.contact.whatsapp_number', '6287741938973')) ?: '6287741938973';
+        $user = auth()->user();
+        $name = $user && trim((string) $user->name) !== '' ? trim((string) $user->name) : '-';
+        $email = $user && trim((string) $user->email) !== '' ? trim((string) $user->email) : '-';
+        $orderRef = $orderCode && trim($orderCode) !== '' ? trim($orderCode) : '-';
+
+        $text = "Halo Admin FoodieCampus, saya ingin mengajukan bantuan / pelaporan kendala.\n\n"
+            ."Nama: {$name}\n"
+            ."Email Akun: {$email}\n"
+            ."Keperluan: Pelaporan Kendala / Bantuan / Penghapusan Akun\n"
+            ."Nomor Pesanan (jika ada): {$orderRef}\n"
+            .'Detail Kendala: ';
+
+        return 'https://wa.me/'.$number.'?text='.urlencode($text);
+    }
+}

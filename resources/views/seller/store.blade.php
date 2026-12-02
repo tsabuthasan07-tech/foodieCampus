@@ -390,7 +390,7 @@
       var listEl = getSlotsList(day);
       if (!listEl) return;
       listEl.querySelectorAll('[data-slot-row]').forEach(function (row, idx) {
-        var inputs = row.querySelectorAll('input[type="time"]');
+        var inputs = row.querySelectorAll('input.fc-time-input');
         if (inputs[0]) inputs[0].name = 'active_hours[' + day + '][' + idx + '][start]';
         if (inputs[1]) inputs[1].name = 'active_hours[' + day + '][' + idx + '][end]';
       });
@@ -409,6 +409,7 @@
         '<input type="time" class="input fc-time-input" name="active_hours[' + day + '][' + idx + '][end]" value="' + (end || '11:00') + '">' +
         '<button type="button" class="fc-slot-del-btn" data-del-slot="' + day + '">Hapus</button>';
       listEl.appendChild(row);
+      if (window.fcInitDateTimePickers) window.fcInitDateTimePickers(row);
     }
 
     function readSlots(day) {
@@ -416,7 +417,7 @@
       if (!listEl) return [];
       var result = [];
       listEl.querySelectorAll('[data-slot-row]').forEach(function (row) {
-        var inputs = row.querySelectorAll('input[type="time"]');
+        var inputs = row.querySelectorAll('input.fc-time-input');
         if (inputs.length === 2) {
           result.push({ start: (inputs[0].value || '').trim(), end: (inputs[1].value || '').trim() });
         }
@@ -501,7 +502,7 @@
         return;
       }
 
-      var timeInput = e.target.closest('input[type="time"]');
+      var timeInput = e.target.closest('input.fc-time-input');
       if (timeInput) {
         var panel = timeInput.closest('[data-day-panel]');
         if (panel) setDayBadge(panel.getAttribute('data-day-panel'), false, 'Ada perubahan yang belum disimpan');
@@ -509,7 +510,7 @@
     });
 
     panelsWrap.addEventListener('input', function (e) {
-      var timeInput = e.target.closest('input[type="time"]');
+      var timeInput = e.target.closest('input.fc-time-input');
       if (timeInput) {
         var panel = timeInput.closest('[data-day-panel]');
         if (panel) setDayBadge(panel.getAttribute('data-day-panel'), false, 'Ada perubahan yang belum disimpan');

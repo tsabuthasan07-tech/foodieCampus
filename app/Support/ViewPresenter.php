@@ -205,7 +205,7 @@ class ViewPresenter
             'effective_price' => $effectivePrice,
             'has_active_promo_price' => $hasActivePromoPrice,
             'discount_percentage' => $discountPercentage,
-            'store_is_open' => (bool) ($p->store?->is_open ?? true),
+            'store_is_open' => (bool) ($p->store?->is_open ?? true) && ! (bool) ($p->store?->isOutsideActiveHours() ?? false),
             'cat' => $p->category?->name ?? 'Lainnya',
             'category_id' => $p->category_id,
             'emoji' => $p->emoji ?: '🍽️',

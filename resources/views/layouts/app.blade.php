@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" />
   <link rel="stylesheet" href="{{ asset('styles.css') }}?v={{ filemtime(public_path('styles.css')) }}" />
   <link rel="stylesheet" href="{{ asset('footer.css') }}?v={{ filemtime(public_path('footer.css')) }}" />
   <style>
@@ -32,8 +33,82 @@
   @if (session('toast'))
     <script>window.__flashToast = @json(session('toast'));</script>
   @endif
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/id.js"></script>
   <script src="{{ asset('js/app.js') }}" defer></script>
   <script>
+    window.fcInitDateTimePickers = function (root) {
+      if (typeof window.flatpickr !== 'function') return;
+      var scope = root || document;
+      var localeId = (window.flatpickr.l10ns && window.flatpickr.l10ns.id) ? window.flatpickr.l10ns.id : 'default';
+
+      scope.querySelectorAll('input[type="datetime-local"]:not([data-fc-fp-ready])').forEach(function (el) {
+        var initialVal = el.value || '';
+        el.setAttribute('data-fc-fp-ready', '1');
+        el.setAttribute('data-fc-picker', 'datetime');
+        el.type = 'text';
+        el.value = initialVal;
+        window.flatpickr(el, {
+          locale: localeId,
+          enableTime: true,
+          time_24hr: true,
+          dateFormat: 'Y-m-d\\TH:i',
+          altInput: true,
+          altFormat: 'd M Y, H:i',
+          altInputClass: el.className + ' fc-fp-input',
+          disableMobile: true,
+          defaultDate: initialVal || null,
+          onChange: function () {
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      });
+
+      scope.querySelectorAll('input[type="date"]:not([data-fc-fp-ready])').forEach(function (el) {
+        var initialVal = el.value || '';
+        el.setAttribute('data-fc-fp-ready', '1');
+        el.setAttribute('data-fc-picker', 'date');
+        el.type = 'text';
+        el.value = initialVal;
+        window.flatpickr(el, {
+          locale: localeId,
+          dateFormat: 'Y-m-d',
+          altInput: true,
+          altFormat: 'd M Y',
+          altInputClass: el.className + ' fc-fp-input',
+          disableMobile: true,
+          defaultDate: initialVal || null,
+          onChange: function () {
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      });
+
+      scope.querySelectorAll('input[type="time"]:not([data-fc-fp-ready])').forEach(function (el) {
+        var initialVal = el.value || '';
+        el.setAttribute('data-fc-fp-ready', '1');
+        el.setAttribute('data-fc-picker', 'time');
+        el.type = 'text';
+        el.value = initialVal;
+        window.flatpickr(el, {
+          locale: localeId,
+          enableTime: true,
+          noCalendar: true,
+          time_24hr: true,
+          dateFormat: 'H:i',
+          disableMobile: true,
+          defaultDate: initialVal || null,
+          onChange: function () {
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      });
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      window.fcInitDateTimePickers(document);
+    });
+
     document.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-toggle-password]');
       if (!btn) return;

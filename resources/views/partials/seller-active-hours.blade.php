@@ -23,13 +23,18 @@
       </span>
     @else
       <span class="fc-status-pill fc-status-pill--away">
-        ● Di Luar Jam Aktif (Sedang Kuliah)
+        ● Di Luar Jam Aktif
       </span>
       @if ($nextSlotLabel)
-        <span class="fc-status-next">Aktif lagi: <b>{{ $nextSlotLabel }}</b></span>
+        <span class="fc-status-next">Buka kembali: <b>{{ $nextSlotLabel }}</b></span>
       @endif
     @endif
   </div>
+  @if ($hasSchedule && ! $isActiveNow)
+    <p class="fc-status-closed-note">
+      Penjual sedang tidak melayani pesanan di luar jam aktif (sedang kuliah, beristirahat, atau belum buka). Silakan pesan kembali saat toko buka.
+    </p>
+  @endif
 
   @if ($showDropdown && ($hasSchedule || $scheduleNote))
     <div class="fc-hours-acc" data-hours-acc>

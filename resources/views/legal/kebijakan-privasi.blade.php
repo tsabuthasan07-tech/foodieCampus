@@ -29,12 +29,13 @@
 
       <section class="legal-section">
         <h3>4. Kontak &amp; Penghapusan Data</h3>
-        @php $contactEmail = config('foodiecampus.contact.email'); @endphp
-        @if (! empty($contactEmail))
-          <p>Untuk menghapus data atau mengajukan bantuan, hubungi <a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a> atau melalui fitur <b>Obrolan</b> di dalam aplikasi. Kami akan memproses permintaan dalam 30 hari kerja.</p>
-        @else
-          <p>Untuk mengajukan bantuan, pelaporan kendala, atau permintaan penghapusan data akun, silakan hubungi kami melalui fitur <b>Obrolan</b> di dalam aplikasi atau kanal resmi Admin Kampus FoodieCampus. Permintaan akan diproses dalam 30 hari kerja.</p>
-        @endif
+        <p>Untuk mengajukan bantuan, pelaporan kendala aplikasi/pesanan, atau permintaan penghapusan data akun, silakan hubungi Admin Kampus FoodieCampus melalui WhatsApp resmi di bawah ini. Permintaan Anda akan diproses dalam 3–7 hari kerja.</p>
+        <div class="mt-12">
+          <a href="{{ admin_whatsapp_url() }}" target="_blank" rel="noopener noreferrer" class="fc-btn-whatsapp">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span>Hubungi Admin ({{ config('foodiecampus.contact.whatsapp_display', '+62 877-4193-8973') }})</span>
+          </a>
+        </div>
       </section>
     </div>
   </div>

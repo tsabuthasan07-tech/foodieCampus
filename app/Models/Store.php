@@ -244,9 +244,31 @@ class Store extends Model
         ];
     }
 
+    /**
+     * Cek apakah toko saat ini berada di luar jam aktif yang dijadwalkan (WIB).
+     * Jika penjual belum mengatur jadwal (has_schedule = false), toko dianggap fleksibel.
+     */
+    public function isOutsideActiveHours(): bool
+    {
+        $status = $this->active_status;
+
+        return (bool) ($status['has_schedule'] ?? false) && ! (bool) ($status['is_active_now'] ?? false);
+    }
+
+    /**
+     * Label jadwal buka berikutnya untuk ditampilkan pada pesan penolakan & status toko.
+     */
+    public function nextOpenScheduleLabel(): string
+    {
+        $status = $this->active_status;
+        $next = trim((string) ($status['next_slot_label'] ?? ''));
+
+        return $next !== '' ? $next : 'jam aktif berikutnya';
+    }
+
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function products(): HasMany

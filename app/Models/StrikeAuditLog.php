@@ -41,7 +41,7 @@ class StrikeAuditLog extends Model
 
     public function targetUser(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'target_user_id');
+        return $this->belongsTo(User::class, 'target_user_id')->withTrashed();
     }
 
     public function store(): BelongsTo
@@ -56,6 +56,6 @@ class StrikeAuditLog extends Model
 
     public function admin(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'admin_id');
+        return $this->belongsTo(User::class, 'admin_id')->withTrashed();
     }
 }

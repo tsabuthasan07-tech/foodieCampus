@@ -9,7 +9,8 @@
         $method = 'qris_escrow';
     }
     $total = $subtotal + \App\Models\Order::SERVICE_FEE;
-    $checkoutBlocked = (bool) ($buyerSuspended ?? false) || (bool) ($storeSuspended ?? false);
+    $storeClosed = (bool) ($storeOutsideActiveHours ?? false);
+    $checkoutBlocked = (bool) ($buyerSuspended ?? false) || (bool) ($storeSuspended ?? false) || $storeClosed;
   @endphp
 
   <a class="back-btn" href="{{ route('buyer.cart') }}">{{ icon('arrowLeft', 16) }} Kembali ke keranjang</a>
@@ -30,6 +31,17 @@
     <div class="alert alert--red mt-16">
       {{ icon('alert', 16) }}
       <span>Toko ini sedang dijeda sementara oleh Admin Kampus sehingga checkout tidak dapat dilanjutkan saat ini.</span>
+    </div>
+  @elseif ($storeClosed)
+    <div class="alert alert--red mt-16">
+      {{ icon('clock', 16) }}
+      <span>
+        <b>Penjual sedang di luar jam aktif.</b>
+        @if (! empty($storeNextOpenLabel))
+          Buka kembali: <b>{{ $storeNextOpenLabel }}</b>.
+        @endif
+        <br>Penjual sedang tidak melayani pesanan di luar jam aktif (sedang kuliah, beristirahat, atau belum buka). Silakan pesan kembali saat toko buka.
+      </span>
     </div>
   @endif
 
@@ -133,7 +145,13 @@
         <div class="summary-row summary-row--total"><span>Total bayar</span><strong>{{ rp($total) }}</strong></div>
       </div>
       <div class="alert alert--info mt-16">{{ icon('chat', 15) }}<span><b>Titik temu fleksibel</b><br><span>Sepakati lokasi &amp; jam ketemuan langsung dengan penjual di Obrolan.</span></span></div>
-      <button class="fc-btn-primary btn--block btn--lg mt-16" type="submit" @disabled($checkoutBlocked)>Buat pesanan</button>
+      @if ($storeClosed)
+        <button class="fc-btn-closed btn--block btn--lg mt-16" type="button" disabled>Toko Sedang Tutup</button>
+      @elseif ($checkoutBlocked)
+        <button class="fc-btn-closed btn--block btn--lg mt-16" type="button" disabled>Buat pesanan</button>
+      @else
+        <button class="fc-btn-primary btn--block btn--lg mt-16" type="submit">Buat pesanan</button>
+      @endif
       <div class="tiny muted center mt-8">Dengan memesan, kamu menyetujui aturan transaksi FoodieCampus.</div>
     </div>
   </form>

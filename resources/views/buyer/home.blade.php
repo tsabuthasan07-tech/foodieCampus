@@ -27,10 +27,11 @@
   @endphp
 
   {{-- Full-Orange Hero Editorial Carousel (Slide 1 Default + Slides 2..N Promosi Aktif Hari Ini) --}}
-  <div class="fc-hero-carousel fc-hero-orange mt-20" id="fc-hero-carousel" data-slide-count="{{ $totalHeroSlides }}" aria-roledescription="carousel" aria-label="Sorotan dan promosi FoodieCampus">
+  <div class="fc-hero-carousel fc-hero-orange {{ $totalHeroSlides >= 2 ? 'has-multi-slides' : '' }} mt-20" id="fc-hero-carousel" data-slide-count="{{ $totalHeroSlides }}" aria-roledescription="carousel" aria-label="Sorotan dan promosi FoodieCampus">
     <div class="fc-hero-track" id="fc-hero-track">
       {{-- Slide 1: Default Banner --}}
       <div class="fc-hero-slide fc-hero-slide--default">
+        <div class="fc-hero-left-scrim" aria-hidden="true"></div>
         <div class="fc-hero-slide__content">
           <div class="fc-hero-eyebrow">Pre-order kampus · FoodieCampus</div>
           <h2 class="fc-hero-title">Pesan hari ini, ambil sesuai jadwal kuliah</h2>
@@ -65,16 +66,18 @@
         @endphp
         <div class="fc-hero-slide fc-hero-slide--promo">
           @if ($bImg)
-            <div class="fc-hero-photo-wrap">
+            <div class="fc-hero-photo-wrap" style="-webkit-mask-image: linear-gradient(to right, transparent 0%, transparent 8%, black 48%, black 100%); mask-image: linear-gradient(to right, transparent 0%, transparent 8%, black 48%, black 100%);">
               <img class="fc-hero-photo-img" src="{{ $bImg }}" alt="{{ $bProd->name }}" loading="lazy" draggable="false">
               <div class="fc-hero-photo-overlay" aria-hidden="true"></div>
             </div>
           @endif
 
+          <div class="fc-hero-left-scrim" aria-hidden="true"></div>
+
           {{-- Tilted Starburst Badge --}}
           <div class="fc-hero-starburst" aria-hidden="true">
             <svg viewBox="0 0 100 100" class="fc-hero-starburst__svg">
-              <polygon points="50,2 57,14 70,6 72,20 86,18 82,32 96,35 86,46 98,54 85,61 93,73 79,74 81,88 68,84 64,97 53,88 45,98 38,87 26,94 24,80 10,82 14,68 1,64 11,53 0,45 13,38 5,26 19,25 17,11 30,15 35,2 45,11" fill="#FACC15"/>
+              <polygon points="50,3 57,15 70,7 72,21 85,19 81,32 95,35 85,46 97,54 84,61 92,72 78,74 80,87 67,83 63,96 53,87 45,97 38,86 27,93 25,79 11,81 15,67 3,63 12,53 2,45 14,38 6,27 20,25 18,12 31,16 36,3 45,12" fill="#FBBF24" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
             </svg>
             <span class="fc-hero-starburst__text">{{ $starburstLabel }}</span>
           </div>

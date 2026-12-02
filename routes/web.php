@@ -170,6 +170,7 @@ Route::prefix('admin')->name('admin.')->middleware('role:admin')->controller(Adm
     Route::get('/users', 'users')->name('users');
     Route::post('/users/{id}/approve-seller', 'approveSeller')->name('users.approve-seller');
     Route::post('/users/{id}/reject-seller', 'rejectSeller')->name('users.reject-seller');
+    Route::delete('/users/{user}', 'destroyUser')->name('users.destroy');
     Route::get('/categories', 'categories')->name('categories');
     Route::get('/moderation', 'moderation')->name('moderation');
     Route::patch('/moderation/{product}/approve', 'approveProduct')->name('moderation.approve');

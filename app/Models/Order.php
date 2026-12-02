@@ -93,7 +93,7 @@ class Order extends Model
 
     public function buyer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'buyer_id');
+        return $this->belongsTo(User::class, 'buyer_id')->withTrashed();
     }
 
     public function store(): BelongsTo
@@ -128,7 +128,7 @@ class Order extends Model
 
     public function conversation(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasOne(Conversation::class);
+        return $this->hasOne(Conversation::class, 'active_order_id');
     }
 
     public function isPureCod(): bool

@@ -72,22 +72,22 @@ class Dispute extends Model
 
     public function reporter(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'reporter_id');
+        return $this->belongsTo(User::class, 'reporter_id')->withTrashed();
     }
 
     public function reportedUser(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'reported_user_id');
+        return $this->belongsTo(User::class, 'reported_user_id')->withTrashed();
     }
 
     public function resolver(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'resolved_by');
+        return $this->belongsTo(User::class, 'resolved_by')->withTrashed();
     }
 
     public function strikeTarget(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'strike_target_user_id');
+        return $this->belongsTo(User::class, 'strike_target_user_id')->withTrashed();
     }
 
     public function logs(): HasMany

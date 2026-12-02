@@ -16,6 +16,7 @@ use App\Support\ViewPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class BuyerController extends Controller
 {
@@ -317,11 +318,22 @@ class BuyerController extends Controller
     public function cart()
     {
         $items = $this->cartItems();
+        $closedStore = null;
+        foreach ($items as $itemRow) {
+            $st = $itemRow['product']->store ?? null;
+            if ($st && ($st->isOutsideActiveHours() || ! $st->is_open)) {
+                $closedStore = $st;
+                break;
+            }
+        }
 
         return view('buyer.cart', [
             'items' => $items,
             'subtotal' => $this->cartSubtotal($items),
             'count' => array_sum(array_column($items, 'qty')),
+            'storeOutsideActiveHours' => $closedStore !== null,
+            'storeNextOpenLabel' => $closedStore ? $closedStore->nextOpenScheduleLabel() : null,
+            'closedStoreName' => $closedStore?->name,
         ]);
     }
 
@@ -333,10 +345,25 @@ class BuyerController extends Controller
             'options' => ['nullable', 'array'],
         ]);
 
-        $product = Product::with('optionGroups.options')
+        $product = Product::with(['store', 'optionGroups.options'])
             ->where('moderation_status', 'approved')
             ->where('is_active', true)
             ->findOrFail($data['id']);
+
+        $store = $product->store;
+        if ($store && ($store->isOutsideActiveHours() || ! $store->is_open)) {
+            $nextSchedule = $store->nextOpenScheduleLabel();
+            $msg = "Maaf, penjual sedang di luar jam aktif. Pesanan dapat dibuat kembali pada {$nextSchedule}.";
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg, 'ok' => false], 422);
+            }
+
+            return back()->with('toast', [
+                'msg' => $msg,
+                'ok' => false,
+            ]);
+        }
 
         if ($product->is_preorder && (int) $product->quota <= 0) {
             return back()->with('toast', [
@@ -536,6 +563,15 @@ class BuyerController extends Controller
         $primaryStore = $items[0]['product']->store ?? null;
         $codEval = $this->evaluateCodEligibility($user, $primaryStore, $totalAmount);
 
+        $closedStore = null;
+        foreach ($items as $itemRow) {
+            $st = $itemRow['product']->store ?? null;
+            if ($st && ($st->isOutsideActiveHours() || ! $st->is_open)) {
+                $closedStore = $st;
+                break;
+            }
+        }
+
         $pickups = PickupPoint::where('is_active', true)
             ->orderBy('id')
             ->get()
@@ -553,6 +589,8 @@ class BuyerController extends Controller
             'buyerSuspensionLabel' => $user->suspensionLabel(),
             'buyerSuspensionReason' => $user->suspension_reason,
             'storeSuspended' => $primaryStore ? $primaryStore->isSuspended() : false,
+            'storeOutsideActiveHours' => $closedStore !== null,
+            'storeNextOpenLabel' => $closedStore ? $closedStore->nextOpenScheduleLabel() : null,
         ]);
     }
 
@@ -565,24 +603,57 @@ class BuyerController extends Controller
 
         $items = $this->cartItems();
         if (! $items) {
+            $msg = 'Keranjang masih kosong.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg, 'ok' => false], 422);
+            }
+
             return redirect()->route('buyer.cart')
-                ->with('toast', ['msg' => 'Keranjang masih kosong.', 'ok' => false]);
+                ->with('toast', ['msg' => $msg, 'ok' => false]);
         }
 
         $user = Auth::user();
         if ($user->isSuspended()) {
+            $msg = ($user->suspensionLabel() ?: 'Akun kamu sedang dibekukan.').($user->suspension_reason ? ' Alasan: '.$user->suspension_reason : '');
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg, 'ok' => false], 422);
+            }
+
             return back()->with('toast', [
-                'msg' => ($user->suspensionLabel() ?: 'Akun kamu sedang dibekukan.').($user->suspension_reason ? ' Alasan: '.$user->suspension_reason : ''),
+                'msg' => $msg,
                 'ok' => false,
             ]);
         }
 
         $primaryStore = $items[0]['product']->store ?? null;
         if ($primaryStore && $primaryStore->isSuspended()) {
+            $msg = 'Maaf, toko ini sedang dijeda sementara oleh Admin Kampus sehingga tidak dapat menerima pesanan.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg, 'ok' => false], 422);
+            }
+
             return redirect()->route('buyer.cart')->with('toast', [
-                'msg' => 'Maaf, toko ini sedang dijeda sementara oleh Admin Kampus sehingga tidak dapat menerima pesanan.',
+                'msg' => $msg,
                 'ok' => false,
             ]);
+        }
+
+        // Validasi jam aktif penjual (WIB / Asia/Jakarta) sebelum memproses pesanan
+        foreach ($items as $itemRow) {
+            $itemStore = $itemRow['product']->store ?? null;
+            if ($itemStore && ($itemStore->isOutsideActiveHours() || ! $itemStore->is_open)) {
+                $nextSchedule = $itemStore->nextOpenScheduleLabel();
+                $msg = "Maaf, penjual sedang di luar jam aktif. Pesanan dapat dibuat kembali pada {$nextSchedule}.";
+
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => $msg, 'ok' => false], 422);
+                }
+
+                return back()->withInput()->with('toast', [
+                    'msg' => $msg,
+                    'ok' => false,
+                ]);
+            }
         }
 
         $subtotal = $this->cartSubtotal($items);
@@ -593,8 +664,13 @@ class BuyerController extends Controller
         if ($wantsCod) {
             $codEval = $this->evaluateCodEligibility($user, $primaryStore, $totalAmount);
             if (! $codEval['eligible']) {
+                $msg = $codEval['reason'] ?: 'Metode COD tidak tersedia untuk pesanan ini.';
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => $msg, 'ok' => false], 422);
+                }
+
                 return back()->withInput()->with('toast', [
-                    'msg' => $codEval['reason'] ?: 'Metode COD tidak tersedia untuk pesanan ini.',
+                    'msg' => $msg,
                     'ok' => false,
                 ]);
             }
@@ -609,145 +685,204 @@ class BuyerController extends Controller
             $remainingCash = 0;
         }
 
-        $primaryStoreId = $items[0]['product']->store_id;
-        $firstProductId = $items[0]['product']->id;
+        $primaryStoreId = (int) $items[0]['product']->store_id;
+        $firstProductId = (int) $items[0]['product']->id;
         $sellerUserId = (int) Store::whereKey($primaryStoreId)->value('user_id');
 
         $stockError = null;
-        $order = DB::transaction(function () use (
-            $user,
-            $primaryStoreId,
-            $firstProductId,
-            $sellerUserId,
-            $paymentMethod,
-            $paymentScheme,
-            $subtotal,
-            $serviceFee,
-            $totalAmount,
-            $dpAmount,
-            $remainingCash,
-            $data,
-            $items,
-            &$stockError
-        ) {
-            // Kunci stok produk dengan lockForUpdate() sebelum membuat pesanan
-            $lockedProducts = [];
-            $qtyByProduct = [];
-            foreach ($items as $x) {
-                $pid = $x['product']->id;
-                $qtyByProduct[$pid] = ($qtyByProduct[$pid] ?? 0) + (int) $x['qty'];
-            }
+        try {
+            $order = DB::transaction(function () use (
+                $user,
+                $primaryStoreId,
+                $paymentMethod,
+                $paymentScheme,
+                $subtotal,
+                $serviceFee,
+                $totalAmount,
+                $dpAmount,
+                $remainingCash,
+                $data,
+                $items,
+                &$stockError
+            ) {
+                // Kunci stok produk dengan lockForUpdate() sebelum membuat pesanan
+                $lockedProducts = [];
+                $qtyByProduct = [];
+                foreach ($items as $x) {
+                    $pid = (int) $x['product']->id;
+                    $qtyByProduct[$pid] = ($qtyByProduct[$pid] ?? 0) + (int) $x['qty'];
+                }
 
-            foreach ($qtyByProduct as $pid => $neededQty) {
-                $locked = Product::whereKey($pid)->lockForUpdate()->firstOrFail();
-                if (! $locked->is_preorder) {
-                    if ($locked->ready_stock_mode === 'out_of_stock' || $locked->is_ready_available === false) {
-                        $stockError = "Maaf, stok produk {$locked->name} sedang habis.";
-
-                        return null;
-                    }
-                    if ($locked->ready_stock_mode === 'limited') {
-                        $avail = (int) ($locked->ready_stock_qty ?? 0);
-                        if ($avail <= 0) {
+                foreach ($qtyByProduct as $pid => $neededQty) {
+                    $locked = Product::with('activePromotions')->whereKey($pid)->lockForUpdate()->firstOrFail();
+                    if (! $locked->is_preorder) {
+                        if ($locked->ready_stock_mode === 'out_of_stock' || $locked->is_ready_available === false) {
                             $stockError = "Maaf, stok produk {$locked->name} sedang habis.";
 
                             return null;
                         }
-                        if ($neededQty > $avail) {
-                            $stockError = "Maaf, sisa stok {$locked->name} hanya {$avail} porsi.";
+                        if ($locked->ready_stock_mode === 'limited') {
+                            $avail = (int) ($locked->ready_stock_qty ?? 0);
+                            if ($avail <= 0) {
+                                $stockError = "Maaf, stok produk {$locked->name} sedang habis.";
 
-                            return null;
+                                return null;
+                            }
+                            if ($neededQty > $avail) {
+                                $stockError = "Maaf, sisa stok {$locked->name} hanya {$avail} porsi.";
+
+                                return null;
+                            }
+                        }
+                    } elseif ((int) $locked->quota < $neededQty) {
+                        $stockError = "Maaf, sisa kuota PO {$locked->name} hanya {$locked->quota} porsi.";
+
+                        return null;
+                    }
+                    $lockedProducts[$pid] = $locked;
+                }
+
+                do {
+                    $code = 'FC-'.random_int(1000, 9999);
+                } while (Order::where('order_code', $code)->exists());
+
+                $order = Order::create([
+                    'order_code' => $code,
+                    'buyer_id' => $user->id,
+                    'store_id' => $primaryStoreId,
+                    'pickup_label' => 'Disepakati lewat Obrolan',
+                    'pickup_time' => 'Menunggu kesepakatan',
+                    'payment_method' => $paymentMethod,
+                    'payment_scheme' => $paymentScheme,
+                    'subtotal' => $subtotal,
+                    'service_fee' => $serviceFee,
+                    'total_amount' => $totalAmount,
+                    'dp_amount' => $dpAmount,
+                    'remaining_cash' => $remainingCash,
+                    'payment_status' => 'unpaid',
+                    'order_status' => 0,
+                    'confirm_deadline' => now()->addMinutes(30),
+                    'buyer_note' => $data['note'] ?? null,
+                ]);
+
+                foreach ($items as $x) {
+                    /** @var Product $product */
+                    $product = $lockedProducts[(int) $x['product']->id];
+                    $qty = (int) $x['qty'];
+                    $extraPrice = (int) ($x['extra_price'] ?? 0);
+                    $unitPrice = (int) $product->effective_price + $extraPrice;
+
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'product_id' => $product->id,
+                        'qty' => $qty,
+                        'unit_price' => $unitPrice,
+                        'selected_options' => $x['selected_options'] ?? [],
+                        'extra_price' => $extraPrice,
+                        'subtotal' => $unitPrice * $qty,
+                    ]);
+                }
+
+                foreach ($qtyByProduct as $pid => $orderedQty) {
+                    $locked = $lockedProducts[$pid];
+                    if ($locked->is_preorder) {
+                        $locked->update([
+                            'quota' => max(0, (int) $locked->quota - $orderedQty),
+                        ]);
+                    } elseif ($locked->ready_stock_mode === 'limited') {
+                        $newQty = max(0, (int) $locked->ready_stock_qty - $orderedQty);
+                        if ($newQty === 0) {
+                            $locked->update([
+                                'ready_stock_qty' => 0,
+                                'ready_stock_mode' => 'out_of_stock',
+                                'is_ready_available' => false,
+                            ]);
+                        } else {
+                            $locked->update([
+                                'ready_stock_qty' => $newQty,
+                            ]);
                         }
                     }
-                } elseif ((int) $locked->quota < $neededQty) {
-                    $stockError = "Maaf, sisa kuota PO {$locked->name} hanya {$locked->quota} porsi.";
-
-                    return null;
                 }
-                $lockedProducts[$pid] = $locked;
-            }
 
-            do {
-                $code = 'FC-'.random_int(1000, 9999);
-            } while (Order::where('order_code', $code)->exists());
+                CartItem::where('user_id', $user->id)->delete();
 
-            $order = Order::create([
-                'order_code' => $code,
+                return $order;
+            });
+        } catch (\Throwable $e) {
+            Log::error('Gagal membuat pesanan saat checkout: '.$e->getMessage(), [
                 'buyer_id' => $user->id,
                 'store_id' => $primaryStoreId,
-                'pickup_label' => 'Disepakati lewat Obrolan',
-                'pickup_time' => 'Menunggu kesepakatan',
-                'payment_method' => $paymentMethod,
-                'payment_scheme' => $paymentScheme,
-                'subtotal' => $subtotal,
-                'service_fee' => $serviceFee,
-                'total_amount' => $totalAmount,
-                'dp_amount' => $dpAmount,
-                'remaining_cash' => $remainingCash,
-                'payment_status' => 'unpaid',
-                'order_status' => 0,
-                'confirm_deadline' => now()->addMinutes(30),
-                'buyer_note' => $data['note'] ?? null,
+                'method' => $data['method'] ?? null,
+                'exception' => $e,
             ]);
 
-            foreach ($items as $x) {
-                /** @var Product $product */
-                $product = $lockedProducts[$x['product']->id];
-                $qty = (int) $x['qty'];
-                $extraPrice = (int) ($x['extra_price'] ?? 0);
-                $unitPrice = (int) $product->effective_price + $extraPrice;
-
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_id' => $product->id,
-                    'qty' => $qty,
-                    'unit_price' => $unitPrice,
-                    'selected_options' => $x['selected_options'] ?? [],
-                    'extra_price' => $extraPrice,
-                    'subtotal' => $unitPrice * $qty,
-                ]);
+            $msg = 'Maaf, terjadi kendala saat memproses pesananmu. Silakan coba lagi beberapa saat.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg, 'ok' => false], 500);
             }
 
-            foreach ($qtyByProduct as $pid => $orderedQty) {
-                $locked = $lockedProducts[$pid];
-                if ($locked->is_preorder) {
-                    $locked->update([
-                        'quota' => max(0, (int) $locked->quota - $orderedQty),
-                    ]);
-                } elseif ($locked->ready_stock_mode === 'limited') {
-                    $newQty = max(0, (int) $locked->ready_stock_qty - $orderedQty);
-                    if ($newQty === 0) {
-                        $locked->update([
-                            'ready_stock_qty' => 0,
-                            'ready_stock_mode' => 'out_of_stock',
-                            'is_ready_available' => false,
-                        ]);
-                    } else {
-                        $locked->update([
-                            'ready_stock_qty' => $newQty,
-                        ]);
-                    }
-                }
+            return back()->withInput()->with('toast', [
+                'msg' => $msg,
+                'ok' => false,
+            ]);
+        }
+
+        if (! $order) {
+            $msg = $stockError ?? 'Maaf, stok produk tidak mencukupi.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg, 'ok' => false], 422);
             }
 
-            CartItem::where('user_id', $user->id)->delete();
+            return redirect()->route('buyer.cart')
+                ->with('toast', ['msg' => $msg, 'ok' => false]);
+        }
 
-            // Buat (atau gunakan ulang) percakapan Obrolan yang tertaut dengan pesanan ini
-            if ($sellerUserId > 0 && $sellerUserId !== (int) $user->id) {
+        // Buat (atau gunakan ulang) 1 percakapan Obrolan per pasangan (buyer_id, store_id)
+        // Dibungkus try-catch agar kendala chat tidak pernah membatalkan / menyebabkan 500 pada pesanan
+        if ($sellerUserId > 0 && $sellerUserId !== (int) $user->id) {
+            try {
                 $conversation = \App\Models\Conversation::firstOrCreate(
-                    ['order_id' => $order->id],
                     [
                         'buyer_id' => $user->id,
+                        'store_id' => $primaryStoreId,
+                    ],
+                    [
                         'seller_id' => $sellerUserId,
                         'product_id' => $firstProductId,
+                        'active_order_id' => $order->id,
                         'last_message_at' => now(),
                     ]
                 );
+
+                $conversation->update([
+                    'seller_id' => $sellerUserId,
+                    'product_id' => $firstProductId,
+                    'active_order_id' => $order->id,
+                    'last_message_at' => now(),
+                ]);
+
+                $orderContextExists = \App\Models\Message::where('conversation_id', $conversation->id)
+                    ->where('order_id', $order->id)
+                    ->where('type', \App\Models\Message::TYPE_ORDER_CONTEXT)
+                    ->exists();
+
+                if (! $orderContextExists) {
+                    \App\Models\Message::create([
+                        'conversation_id' => $conversation->id,
+                        'order_id' => $order->id,
+                        'sender_id' => $user->id,
+                        'type' => \App\Models\Message::TYPE_ORDER_CONTEXT,
+                        'body' => "Pesanan #{$order->order_code} · Total ".rp($totalAmount),
+                        'is_read' => true,
+                    ]);
+                }
 
                 $initialNote = trim((string) ($data['note'] ?? ''));
                 if ($initialNote !== '') {
                     \App\Models\Message::create([
                         'conversation_id' => $conversation->id,
+                        'order_id' => $order->id,
                         'sender_id' => $user->id,
                         'type' => \App\Models\Message::TYPE_TEXT,
                         'body' => $initialNote,
@@ -755,14 +890,13 @@ class BuyerController extends Controller
                     ]);
                     $conversation->update(['last_message_at' => now()]);
                 }
+            } catch (\Throwable $e) {
+                Log::error('Gagal membuat/memperbarui obrolan otomatis untuk pesanan '.$order->order_code.': '.$e->getMessage(), [
+                    'order_id' => $order->id,
+                    'buyer_id' => $user->id,
+                    'store_id' => $primaryStoreId,
+                ]);
             }
-
-            return $order;
-        });
-
-        if (! $order) {
-            return redirect()->route('buyer.cart')
-                ->with('toast', ['msg' => $stockError ?? 'Maaf, stok produk tidak mencukupi.', 'ok' => false]);
         }
 
         session([
@@ -789,7 +923,10 @@ class BuyerController extends Controller
                         ));
                     }
                 }
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::error('Gagal mengirim notifikasi pesanan COD '.$order->order_code.': '.$e->getMessage(), [
+                    'order_id' => $order->id,
+                ]);
             }
 
             return redirect()->route('buyer.order', $order->order_code)->with('toast', [
@@ -798,9 +935,15 @@ class BuyerController extends Controller
             ]);
         }
 
-        $snapToken = $midtrans->createSnapToken($order);
-        if ($snapToken) {
-            $order->update(['snap_token' => $snapToken]);
+        try {
+            $snapToken = $midtrans->createSnapToken($order);
+            if ($snapToken) {
+                $order->update(['snap_token' => $snapToken]);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Gagal memanggil Midtrans Snap saat checkout '.$order->order_code.': '.$e->getMessage(), [
+                'order_id' => $order->id,
+            ]);
         }
 
         return redirect()->route('buyer.payment')->with('toast', [

@@ -2,17 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CartItem;
 use App\Models\Category;
 use App\Models\Dispute;
 use App\Models\Order;
 use App\Models\Payout;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Models\Store;
 use App\Models\User;
+use App\Models\Withdrawal;
 use App\Support\ViewPresenter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -298,6 +305,7 @@ class AdminController extends Controller
                 'campus_email' => $u->campus_email,
                 'nim' => $u->nim ?? '—',
                 'store_name' => $u->store?->name,
+                'role_raw' => $u->role,
                 'role' => match ($u->role) {
                     'seller' => 'Penjual',
                     'admin' => 'Admin',
@@ -366,6 +374,113 @@ class AdminController extends Controller
 
         return back()->with('toast', [
             'msg' => "Pengajuan penjual {$user->name} ditolak beserta catatan perbaikan.",
+            'ok' => true,
+        ]);
+    }
+
+    public function destroyUser(User $user)
+    {
+        // 1. Proteksi Akun Admin & akun sendiri yang sedang login
+        if ($user->role === 'admin' || (int) $user->id === (int) Auth::id()) {
+            return back()->with('toast', [
+                'msg' => 'Akun Admin tidak dapat dihapus.',
+                'ok' => false,
+            ]);
+        }
+
+        // 2. Cek transaksi berjalan / dana belum selesai (pembeli maupun penjual)
+        $storeIds = Store::where('user_id', $user->id)->pluck('id')->all();
+
+        $hasActiveBuyerOrders = Order::where('buyer_id', $user->id)
+            ->where(function ($q) {
+                $q->whereIn('order_status', [0, 1, 2])
+                    ->orWhere('is_disputed', true)
+                    ->orWhereIn('payment_status', ['paid_held', 'dp_paid']);
+            })
+            ->exists();
+
+        $hasActiveSellerOrders = ! empty($storeIds) && Order::whereIn('store_id', $storeIds)
+            ->where(function ($q) {
+                $q->whereIn('order_status', [0, 1, 2])
+                    ->orWhere('is_disputed', true)
+                    ->orWhereIn('payment_status', ['paid_held', 'dp_paid']);
+            })
+            ->exists();
+
+        $hasOpenDisputes = Dispute::where('status', Dispute::STATUS_OPEN)
+            ->where(function ($q) use ($user) {
+                $q->where('reporter_id', $user->id)
+                    ->orWhere('reported_user_id', $user->id);
+            })
+            ->exists();
+
+        $hasPendingWithdrawal = Withdrawal::where('user_id', $user->id)
+            ->where('status', Withdrawal::STATUS_PENDING)
+            ->exists();
+
+        $hasUnpaidCodDebt = ! empty($storeIds) && Store::whereIn('id', $storeIds)
+            ->where('cod_fee_debt', '>', 0)
+            ->exists();
+
+        if ($hasActiveBuyerOrders || $hasActiveSellerOrders || $hasOpenDisputes || $hasPendingWithdrawal || $hasUnpaidCodDebt) {
+            return back()->with('toast', [
+                'msg' => 'Akun tidak dapat dihapus karena masih memiliki pesanan aktif atau dana transaksi yang belum selesai.',
+                'ok' => false,
+            ]);
+        }
+
+        // 3. Proses Soft Delete + Anonimisasi di dalam DB::transaction
+        DB::transaction(function () use ($user, $storeIds) {
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            if (! empty($storeIds)) {
+                Store::whereIn('id', $storeIds)->update([
+                    'is_open' => false,
+                    'is_permanently_suspended' => true,
+                    'suspension_reason' => 'Akun penjual telah dihapus oleh Admin.',
+                ]);
+
+                Product::whereIn('store_id', $storeIds)->update([
+                    'is_active' => false,
+                ]);
+
+                Promotion::whereIn('store_id', $storeIds)
+                    ->whereIn('status', Promotion::SLOT_HOLDING_STATUSES)
+                    ->update([
+                        'status' => Promotion::STATUS_EXPIRED,
+                        'expires_at' => now(),
+                    ]);
+            }
+
+            CartItem::where('user_id', $lockedUser->id)->delete();
+
+            $lockedUser->forceFill([
+                'name' => 'Pengguna Terhapus',
+                'email' => 'deleted_'.$lockedUser->id.'_'.time().'@deleted.foodiecampus.local',
+                'username' => null,
+                'campus_email' => null,
+                'nim' => null,
+                'phone' => null,
+                'angkatan' => null,
+                'fakultas' => null,
+                'prodi' => null,
+                'otp_code' => null,
+                'otp_expires_at' => null,
+                'email_verified_at' => null,
+                'is_verified' => false,
+                'password' => Hash::make(Str::random(32)),
+                'remember_token' => null,
+            ])->save();
+
+            if (Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $lockedUser->id)->delete();
+            }
+
+            $lockedUser->delete();
+        });
+
+        return back()->with('toast', [
+            'msg' => 'Akun berhasil dihapus dan data pribadinya telah dianonimkan.',
             'ok' => true,
         ]);
     }

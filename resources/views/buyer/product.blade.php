@@ -9,6 +9,11 @@
     $maxOrderQty = max(1, (int) ($p['max_order_qty'] ?? 20));
     $isSoldOut = (bool) ($p['is_sold_out'] ?? false);
     $poSoldOut = $isPo && (int) ($p['quota'] ?? 0) <= 0;
+    $storeActiveStatus = $store['active_status'] ?? [];
+    $storeClosed = ! (bool) ($p['store_is_open'] ?? true)
+        || ((bool) ($storeActiveStatus['has_schedule'] ?? false) && ! (bool) ($storeActiveStatus['is_active_now'] ?? false));
+    $storeNextOpenLabel = $storeActiveStatus['next_slot_label'] ?? null;
+    $cannotOrder = $isSoldOut || $storeClosed;
     $showLowAlert = (bool) ($p['show_low_stock_alert'] ?? false);
     $used = max(0, ($p['totalQuota'] ?? 0) - ($p['quota'] ?? 0));
     $pct = ($p['totalQuota'] ?? 0) > 0 ? round(($used / $p['totalQuota']) * 100) : 0;
@@ -167,7 +172,7 @@
             </svg>
             <h3 style="font-size:15px;font-weight:800;margin:0">Pilih Varian &amp; Tambahan</h3>
           </div>
-          <p class="tiny muted mt-4">Klik kolom pilihan di bawah untuk memilih varian atau tambahan menu.</p>
+          <p class="mt-4" style="font-size:13px;font-weight:500;color:#334155;margin-bottom:0">Klik kolom pilihan di bawah untuk memilih varian atau tambahan menu.</p>
 
           <div class="stack mt-16" style="gap:14px">
             @foreach ($p['option_groups'] as $group)
@@ -179,10 +184,17 @@
                     str_contains($lowerName, 'topping') || str_contains($lowerName, 'tambahan') || str_contains($lowerName, 'ekstra') => 'topping',
                     default => 'other',
                 };
+                $oldOptId = (string) old('options.'.$group['id'], '');
+                $selectedOpt = collect($group['options'])->first(fn ($o) => (string) $o['id'] === $oldOptId);
+                $initialVal = $selectedOpt ? (string) $selectedOpt['id'] : '';
+                $initialExtra = $selectedOpt ? (int) $selectedOpt['extra_price'] : 0;
+                $initialLabel = $selectedOpt
+                    ? ($selectedOpt['name'].($selectedOpt['extra_price'] > 0 ? ' (+'.rp($selectedOpt['extra_price']).')' : ''))
+                    : ($group['is_required'] ? '— Klik untuk memilih '.$group['name'].' —' : 'Tanpa tambahan (Rp0)');
               @endphp
               <div class="field">
                 <div class="between" style="margin-bottom:6px;gap:8px">
-                  <label class="label row" for="opt-group-{{ $group['id'] }}" style="gap:6px;margin:0;align-items:center">
+                  <label class="label row" style="gap:6px;margin:0;align-items:center;color:#0F172A;font-weight:600">
                     @if ($iconType === 'spicy')
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
                     @elseif ($iconType === 'portion')
@@ -192,7 +204,7 @@
                     @else
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
                     @endif
-                    <span>{{ $group['name'] }}@if ($group['is_required']) <span style="color:#F97316">*</span>@endif</span>
+                    <span>{{ $group['name'] }}@if ($group['is_required']) <span style="color:#EA580C">*</span>@endif</span>
                   </label>
                   @if ($group['is_required'])
                     <span class="fc-opt-badge fc-opt-badge--req">Wajib</span>
@@ -201,29 +213,69 @@
                   @endif
                 </div>
 
-                <div class="fc-select-wrap">
-                  <select id="opt-group-{{ $group['id'] }}"
-                          name="options[{{ $group['id'] }}]"
-                          form="add-form"
-                          class="buyer-option-select"
-                          data-option-select
-                          @if ($group['is_required']) required @endif>
-                    @if ($group['is_required'])
-                      <option value="" data-extra="0" disabled selected>— Klik untuk memilih {{ $group['name'] }} —</option>
-                    @else
-                      <option value="" data-extra="0">Tanpa tambahan (Rp0)</option>
+                <div class="fc-cdd" data-cdd>
+                  <input
+                    type="hidden"
+                    name="options[{{ $group['id'] }}]"
+                    form="add-form"
+                    value="{{ $initialVal }}"
+                    data-option-input
+                    data-extra="{{ $initialExtra }}"
+                    data-required="{{ $group['is_required'] ? '1' : '0' }}"
+                    data-group-name="{{ $group['name'] }}">
+
+                  <button type="button" class="fc-cdd-trigger {{ $initialVal !== '' ? 'has-value' : '' }}" data-cdd-trigger aria-expanded="false" aria-haspopup="listbox">
+                    <span class="fc-cdd-trigger__label" data-cdd-label>{{ $initialLabel }}</span>
+                    <span class="fc-cdd-trigger__chev" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"/>
+                      </svg>
+                    </span>
+                  </button>
+
+                  <div class="fc-cdd-panel" data-cdd-panel role="listbox" hidden>
+                    @if (! $group['is_required'])
+                      <button
+                        type="button"
+                        class="fc-cdd-item {{ $initialVal === '' ? 'is-selected' : '' }}"
+                        role="option"
+                        aria-selected="{{ $initialVal === '' ? 'true' : 'false' }}"
+                        data-cdd-option
+                        data-value=""
+                        data-extra="0"
+                        data-label="Tanpa tambahan (Rp0)">
+                        <span class="fc-cdd-item__text">Tanpa tambahan (Rp0)</span>
+                        <span class="fc-cdd-item__right">
+                          <svg class="fc-cdd-item__check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                      </button>
                     @endif
+
                     @foreach ($group['options'] as $opt)
-                      <option value="{{ $opt['id'] }}" data-extra="{{ $opt['extra_price'] }}" @selected((string) old('options.'.$group['id']) === (string) $opt['id'])>
-                        {{ $opt['name'] }}{{ $opt['extra_price'] > 0 ? ' (+'.rp($opt['extra_price']).')' : '' }}
-                      </option>
+                      @php
+                        $isSel = (string) $opt['id'] === $initialVal;
+                        $optLabel = $opt['name'].($opt['extra_price'] > 0 ? ' (+'.rp($opt['extra_price']).')' : '');
+                      @endphp
+                      <button
+                        type="button"
+                        class="fc-cdd-item {{ $isSel ? 'is-selected' : '' }}"
+                        role="option"
+                        aria-selected="{{ $isSel ? 'true' : 'false' }}"
+                        data-cdd-option
+                        data-value="{{ $opt['id'] }}"
+                        data-extra="{{ (int) $opt['extra_price'] }}"
+                        data-label="{{ $optLabel }}">
+                        <span class="fc-cdd-item__text">{{ $opt['name'] }}</span>
+                        <span class="fc-cdd-item__right">
+                          @if ((int) $opt['extra_price'] > 0)
+                            <span class="fc-cdd-item__extra">+{{ rp($opt['extra_price']) }}</span>
+                          @endif
+                          <svg class="fc-cdd-item__check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                      </button>
                     @endforeach
-                  </select>
-                  <span class="fc-select-chevron fc-dropdown-circle fc-dropdown-circle--sm" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="6 9 12 15 18 9"/>
-                    </svg>
-                  </span>
+                  </div>
+                  <div class="fc-cdd-error" data-cdd-error hidden></div>
                 </div>
               </div>
             @endforeach
@@ -232,15 +284,24 @@
       @endif
 
       <div class="card card--pad buy-box">
-        <div class="between"><span class="small muted">Harga satuan</span><strong id="unit-price-display">{{ rp($p['price']) }}</strong></div>
-        <div class="between mt-8"><span class="small muted">Jumlah</span><div class="qty"><button type="button" data-qty-step="-1" @disabled($isSoldOut)>−</button><span data-qty-display>1</span><button type="button" data-qty-step="1" @disabled($isSoldOut)>+</button></div></div>
-        <div class="summary-row summary-row--total mt-8"><span>Total Harga</span><strong data-qty-total>{{ rp($p['price']) }}</strong></div>
-        @if ($isSoldOut)
-          <button class="btn btn--block btn--lg mt-16" type="button" disabled>{{ $poSoldOut ? 'Kuota PO Habis' : 'Stok Habis' }}</button>
+        <div class="between"><span class="small muted">Harga satuan</span><strong id="unit-price-display">{{ rp($p['effective_price'] ?? $p['price']) }}</strong></div>
+        <div class="between mt-8"><span class="small muted">Jumlah</span><div class="qty"><button type="button" data-qty-step="-1" @disabled($cannotOrder)>−</button><span data-qty-display>1</span><button type="button" data-qty-step="1" @disabled($cannotOrder)>+</button></div></div>
+        <div class="summary-row summary-row--total mt-8"><span>Total Harga</span><strong data-qty-total>{{ rp($p['effective_price'] ?? $p['price']) }}</strong></div>
+        @if ($storeClosed)
+          <button class="fc-btn-closed btn--block btn--lg mt-16" type="button" disabled>Toko Sedang Tutup</button>
+          <div class="tiny muted center mt-8">
+            @if ($storeNextOpenLabel)
+              Buka kembali: <b>{{ $storeNextOpenLabel }}</b>.
+            @else
+              Penjual sedang di luar jam aktif.
+            @endif
+          </div>
+        @elseif ($isSoldOut)
+          <button class="fc-btn-closed btn--block btn--lg mt-16" type="button" disabled>{{ $poSoldOut ? 'Kuota PO Habis' : 'Stok Habis' }}</button>
         @else
           <button class="btn btn--block btn--lg mt-16" type="submit" form="add-form">{{ icon('bag', 17) }} Tambah ke keranjang</button>
+          <div class="tiny muted center mt-8">Biaya layanan {{ rp(\App\Models\Order::buyerServiceFee()) }} dihitung saat checkout.</div>
         @endif
-        <div class="tiny muted center mt-8">Biaya layanan {{ rp(\App\Models\Order::buyerServiceFee()) }} dihitung saat checkout.</div>
       </div>
 
       <div class="card card--pad fc-seller-info-card">
@@ -274,9 +335,11 @@
   <div class="buy-bar">
     <div><div class="tiny muted">Total <span data-qty-display>1</span> item</div><div class="price" data-qty-total>{{ rp($p['effective_price'] ?? $p['price']) }}</div></div>
     <div class="row">
-      <div class="qty"><button type="button" data-qty-step="-1" @disabled($isSoldOut)>−</button><span data-qty-display>1</span><button type="button" data-qty-step="1" @disabled($isSoldOut)>+</button></div>
-      @if ($isSoldOut)
-        <button class="btn" type="button" disabled>{{ $poSoldOut ? 'Kuota Habis' : 'Stok Habis' }}</button>
+      <div class="qty"><button type="button" data-qty-step="-1" @disabled($cannotOrder)>−</button><span data-qty-display>1</span><button type="button" data-qty-step="1" @disabled($cannotOrder)>+</button></div>
+      @if ($storeClosed)
+        <button class="fc-btn-closed" type="button" disabled>Toko Sedang Tutup</button>
+      @elseif ($isSoldOut)
+        <button class="fc-btn-closed" type="button" disabled>{{ $poSoldOut ? 'Kuota Habis' : 'Stok Habis' }}</button>
       @else
         <button class="btn" type="submit" form="add-form">{{ icon('bag', 16) }} Tambah</button>
       @endif
@@ -393,9 +456,11 @@
 <script>
   (function () {
     var basePrice = {{ (int) ($p['effective_price'] ?? $p['price']) }};
+    var addForm = document.getElementById('add-form');
     var qtyInput = document.querySelector('[data-qty-input]');
     var unitDisplay = document.getElementById('unit-price-display');
-    var selects = document.querySelectorAll('[data-option-select]');
+    var optionInputs = document.querySelectorAll('[data-option-input]');
+    var dropdowns = document.querySelectorAll('[data-cdd]');
     var totalEls = document.querySelectorAll('[data-qty-total]');
 
     var maxQty = qtyInput ? (parseInt(qtyInput.dataset.maxQty, 10) || 20) : 20;
@@ -406,11 +471,8 @@
 
     function recalc() {
       var extra = 0;
-      selects.forEach(function (sel) {
-        var opt = sel.options[sel.selectedIndex];
-        if (opt && opt.dataset.extra) {
-          extra += parseInt(opt.dataset.extra, 10) || 0;
-        }
+      optionInputs.forEach(function (inp) {
+        extra += parseInt(inp.dataset.extra || '0', 10) || 0;
       });
 
       var unit = basePrice + extra;
@@ -428,9 +490,96 @@
       });
     }
 
-    selects.forEach(function (sel) {
-      sel.addEventListener('change', recalc);
+    function closeAllDropdowns(exceptEl) {
+      dropdowns.forEach(function (dd) {
+        if (dd === exceptEl) return;
+        dd.classList.remove('is-open');
+        var trig = dd.querySelector('[data-cdd-trigger]');
+        var panel = dd.querySelector('[data-cdd-panel]');
+        if (trig) trig.setAttribute('aria-expanded', 'false');
+        if (panel) panel.hidden = true;
+      });
+    }
+
+    dropdowns.forEach(function (dd) {
+      var trig = dd.querySelector('[data-cdd-trigger]');
+      var panel = dd.querySelector('[data-cdd-panel]');
+      var labelEl = dd.querySelector('[data-cdd-label]');
+      var hiddenInput = dd.querySelector('[data-option-input]');
+      var errEl = dd.querySelector('[data-cdd-error]');
+      if (!trig || !panel || !hiddenInput) return;
+
+      trig.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = !dd.classList.contains('is-open');
+        closeAllDropdowns(dd);
+        dd.classList.toggle('is-open', willOpen);
+        trig.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        panel.hidden = !willOpen;
+      });
+
+      dd.querySelectorAll('[data-cdd-option]').forEach(function (optBtn) {
+        optBtn.addEventListener('click', function () {
+          var val = optBtn.getAttribute('data-value') || '';
+          var extra = optBtn.getAttribute('data-extra') || '0';
+          var label = optBtn.getAttribute('data-label') || '';
+
+          hiddenInput.value = val;
+          hiddenInput.dataset.extra = extra;
+          if (labelEl) labelEl.textContent = label;
+          trig.classList.toggle('has-value', val !== '');
+          dd.classList.remove('has-error');
+          if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+
+          dd.querySelectorAll('[data-cdd-option]').forEach(function (b) {
+            var selected = b === optBtn;
+            b.classList.toggle('is-selected', selected);
+            b.setAttribute('aria-selected', selected ? 'true' : 'false');
+          });
+
+          closeAllDropdowns(null);
+          recalc();
+        });
+      });
     });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-cdd]')) closeAllDropdowns(null);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAllDropdowns(null);
+    });
+
+    if (addForm) {
+      addForm.addEventListener('submit', function (e) {
+        var firstInvalid = null;
+        dropdowns.forEach(function (dd) {
+          var inp = dd.querySelector('[data-option-input]');
+          var errEl = dd.querySelector('[data-cdd-error]');
+          if (!inp) return;
+          if (inp.dataset.required === '1' && !inp.value) {
+            dd.classList.add('has-error');
+            if (errEl) {
+              errEl.textContent = 'Pilihan "' + (inp.dataset.groupName || 'Varian') + '" wajib dipilih.';
+              errEl.hidden = false;
+            }
+            if (!firstInvalid) firstInvalid = dd;
+          }
+        });
+
+        if (firstInvalid) {
+          e.preventDefault();
+          closeAllDropdowns(firstInvalid);
+          firstInvalid.classList.add('is-open');
+          var trig = firstInvalid.querySelector('[data-cdd-trigger]');
+          var panel = firstInvalid.querySelector('[data-cdd-panel]');
+          if (trig) trig.setAttribute('aria-expanded', 'true');
+          if (panel) panel.hidden = false;
+          firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    }
 
     document.querySelectorAll('[data-qty-step]').forEach(function (btn) {
       btn.addEventListener('click', function () {
