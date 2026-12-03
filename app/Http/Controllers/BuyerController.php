@@ -93,21 +93,21 @@ class BuyerController extends Controller
         $activePromos = \App\Support\CacheHelper::activePromosToday();
 
         $homepageBanners = $activePromos
-            ->filter(fn ($pr) => in_array($pr->package?->slug, [
+            ->filter(fn (array $pr) => in_array($pr['package_slug'] ?? '', [
                 \App\Models\PromotionPackage::SLUG_ALL_IN_ONE,
                 \App\Models\PromotionPackage::SLUG_HOMEPAGE_BANNER,
             ], true))
             ->values();
 
         $storyHighlights = $activePromos
-            ->filter(fn ($pr) => in_array($pr->package?->slug, [
+            ->filter(fn (array $pr) => in_array($pr['package_slug'] ?? '', [
                 \App\Models\PromotionPackage::SLUG_ALL_IN_ONE,
                 \App\Models\PromotionPackage::SLUG_STORY_HIGHLIGHT,
             ], true))
             ->values();
 
         $topSearchProductIds = $activePromos
-            ->filter(fn ($pr) => in_array($pr->package?->slug, [
+            ->filter(fn (array $pr) => in_array($pr['package_slug'] ?? '', [
                 \App\Models\PromotionPackage::SLUG_ALL_IN_ONE,
                 \App\Models\PromotionPackage::SLUG_TOP_SEARCH,
             ], true))
@@ -216,7 +216,7 @@ class BuyerController extends Controller
         \App\Support\CacheHelper::releaseExpiredPromoHoldsThrottled();
 
         $topSearchProductIds = \App\Support\CacheHelper::activePromosToday()
-            ->filter(fn ($pr) => in_array($pr->package?->slug, [
+            ->filter(fn (array $pr) => in_array($pr['package_slug'] ?? '', [
                 \App\Models\PromotionPackage::SLUG_ALL_IN_ONE,
                 \App\Models\PromotionPackage::SLUG_TOP_SEARCH,
             ], true))

@@ -32,14 +32,14 @@ class CacheHelper
     }
 
     /**
-     * Promosi aktif hari ini beserta relasi product/store/images/package (di-cache 3 menit).
+     * Promosi aktif hari ini dalam bentuk array polos (aman untuk Laravel 13 cache serializer).
      */
     public static function activePromosToday(): Collection
     {
         $todayWib = Promotion::todayWib();
-        $cacheKey = 'fc_active_promos_'.$todayWib;
+        $cacheKey = 'fc_active_promos_arr_v2_'.$todayWib;
 
-        return Cache::remember($cacheKey, 180, function () use ($todayWib) {
+        $rows = Cache::remember($cacheKey, 180, function () use ($todayWib): array {
             return Promotion::with(['product.store', 'product.images', 'package'])
                 ->where('status', Promotion::STATUS_APPROVED)
                 ->whereDate('promo_date', $todayWib)
@@ -51,8 +51,43 @@ class CacheHelper
                     ->where('is_active', true)
                     ->whereHas('store', fn ($s) => $s->notSuspended()))
                 ->latest('approved_at')
-                ->get();
+                ->get()
+                ->filter(fn (Promotion $pr) => $pr->product !== null)
+                ->map(function (Promotion $pr): array {
+                    $prod = $pr->product;
+                    $basePrice = (int) ($prod->price ?? 0);
+                    $gallery = $prod->gallery_images ?? [];
+                    $tagline = trim((string) ($pr->tagline ?? ''));
+                    if ($tagline === '' && ! empty($prod->description)) {
+                        $tagline = \Illuminate\Support\Str::limit(trim(strip_tags((string) $prod->description)), 90);
+                    }
+
+                    $hasPromoPrice = $pr->hasValidPromoPrice($basePrice);
+                    $strikePrice = $pr->displayOriginalPrice($basePrice);
+                    $sellPrice = $pr->effectiveSellingPrice($basePrice);
+                    $discountPct = $hasPromoPrice ? $pr->discountPercentage($basePrice) : 0;
+
+                    return [
+                        'id' => (int) $pr->id,
+                        'product_id' => (int) $pr->product_id,
+                        'package_slug' => (string) ($pr->package?->slug ?? ''),
+                        'product_name' => (string) ($prod->name ?? ''),
+                        'store_name' => (string) ($prod->store?->name ?? 'Toko Kampus'),
+                        'image_url' => $gallery[0] ?? null,
+                        'tagline' => $tagline,
+                        'base_price' => $basePrice,
+                        'has_promo_price' => $hasPromoPrice,
+                        'strike_price' => $strikePrice,
+                        'sell_price' => $sellPrice,
+                        'discount_pct' => $discountPct,
+                        'starburst_label' => ($hasPromoPrice && $discountPct > 0) ? "DISKON {$discountPct}%" : 'MENU PILIHAN',
+                    ];
+                })
+                ->values()
+                ->all();
         });
+
+        return collect(is_array($rows) ? $rows : []);
     }
 
     /**
@@ -160,7 +195,9 @@ class CacheHelper
 
     public static function clearPromotions(): void
     {
-        Cache::forget('fc_active_promos_'.Promotion::todayWib());
+        $todayWib = Promotion::todayWib();
+        Cache::forget('fc_active_promos_'.$todayWib);
+        Cache::forget('fc_active_promos_arr_v2_'.$todayWib);
         Cache::forget(self::KEY_ADMIN_NAV_BADGES);
     }
 

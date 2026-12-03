@@ -22,7 +22,7 @@
   </div>
 
   @php
-    $heroPromos = isset($homepageBanners) ? $homepageBanners->filter(fn ($b) => $b->product !== null)->values() : collect();
+    $heroPromos = isset($homepageBanners) ? collect($homepageBanners)->filter(fn ($b) => ! empty($b['product_id']))->values() : collect();
     $totalHeroSlides = 1 + $heroPromos->count();
   @endphp
 
@@ -51,23 +51,18 @@
       {{-- Slides 2..N: Promosi Aktif Hari Ini --}}
       @foreach ($heroPromos as $banner)
         @php
-          $bProd = $banner->product;
-          $bGallery = $bProd?->gallery_images ?? [];
-          $bImg = $bGallery[0] ?? null;
-          $bTagline = trim((string) ($banner->tagline ?? ''));
-          if ($bTagline === '' && ! empty($bProd?->description)) {
-              $bTagline = \Illuminate\Support\Str::limit(trim(strip_tags((string) $bProd->description)), 90);
-          }
-          $bHasPromoPrice = $banner->hasValidPromoPrice((int) ($bProd->price ?? 0));
-          $bStrikePrice = $banner->displayOriginalPrice((int) ($bProd->price ?? 0));
-          $bSellPrice = $banner->effectiveSellingPrice((int) ($bProd->price ?? 0));
-          $bDiscountPct = $bHasPromoPrice ? $banner->discountPercentage((int) ($bProd->price ?? 0)) : 0;
-          $starburstLabel = ($bHasPromoPrice && $bDiscountPct > 0) ? "DISKON {$bDiscountPct}%" : 'MENU PILIHAN';
+          $bImg = $banner['image_url'] ?? null;
+          $bTagline = (string) ($banner['tagline'] ?? '');
+          $bHasPromoPrice = (bool) ($banner['has_promo_price'] ?? false);
+          $bStrikePrice = (int) ($banner['strike_price'] ?? 0);
+          $bSellPrice = (int) ($banner['sell_price'] ?? 0);
+          $bBasePrice = (int) ($banner['base_price'] ?? 0);
+          $starburstLabel = (string) ($banner['starburst_label'] ?? 'MENU PILIHAN');
         @endphp
         <div class="fc-hero-slide fc-hero-slide--promo">
           @if ($bImg)
             <div class="fc-hero-photo-wrap" style="-webkit-mask-image: linear-gradient(to right, transparent 0%, transparent 8%, black 48%, black 100%); mask-image: linear-gradient(to right, transparent 0%, transparent 8%, black 48%, black 100%);">
-              <img class="fc-hero-photo-img" src="{{ cloudinary_url($bImg, 1200) }}" alt="{{ $bProd->name }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" draggable="false">
+              <img class="fc-hero-photo-img" src="{{ cloudinary_url($bImg, 1200) }}" alt="{{ $banner['product_name'] ?? 'Promo' }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" draggable="false">
               <div class="fc-hero-photo-overlay" aria-hidden="true"></div>
             </div>
           @endif
@@ -83,8 +78,8 @@
           </div>
 
           <div class="fc-hero-slide__content">
-            <div class="fc-hero-eyebrow">Sorotan Hari Ini • {{ $bProd->store?->name ?? 'Toko Kampus' }}</div>
-            <h2 class="fc-hero-title">{{ $bProd->name }}</h2>
+            <div class="fc-hero-eyebrow">Sorotan Hari Ini • {{ $banner['store_name'] ?? 'Toko Kampus' }}</div>
+            <h2 class="fc-hero-title">{{ $banner['product_name'] ?? '' }}</h2>
             @if ($bTagline !== '')
               <p class="fc-hero-tagline">{{ $bTagline }}</p>
             @endif
@@ -93,10 +88,10 @@
                 <strong class="fc-hero-price-main">{{ rp($bSellPrice) }}</strong>
                 <span class="fc-hero-price-strike">{{ rp($bStrikePrice) }}</span>
               @else
-                <strong class="fc-hero-price-main">{{ rp($bProd->price) }}</strong>
+                <strong class="fc-hero-price-main">{{ rp($bBasePrice) }}</strong>
               @endif
             </div>
-            <a class="fc-hero-cta" href="{{ route('buyer.product', $bProd->id) }}">Lihat Menu {{ icon('chevron', 15) }}</a>
+            <a class="fc-hero-cta" href="{{ route('buyer.product', $banner['product_id']) }}">Lihat Menu {{ icon('chevron', 15) }}</a>
           </div>
         </div>
       @endforeach
