@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\BankVerificationMail;
+use App\Models\Conversation;
 use App\Models\Dispute;
 use App\Models\DisputeLog;
 use App\Models\Order;
@@ -564,7 +565,8 @@ class DisputeController extends Controller
                 ];
             }
 
-            $conversation = Conversation::where('buyer_id', $order->buyer_id)
+            $conversation = Conversation::with('messages')
+                ->where('buyer_id', $order->buyer_id)
                 ->where('store_id', $order->store_id)
                 ->first();
 
@@ -643,12 +645,13 @@ class DisputeController extends Controller
         $sellerUserId = $order->store?->user_id;
         $rows = [];
 
-        // Cari conversation terpadu berdasarkan buyer_id dan store_id
-        $conversation = Conversation::where('buyer_id', $order->buyer_id)
+        // Cari conversation terpadu berdasarkan buyer_id dan store_id (aman jika belum pernah chat)
+        $conversation = Conversation::with('messages.sender')
+            ->where('buyer_id', $order->buyer_id)
             ->where('store_id', $order->store_id)
-            ->firstOrFail();
+            ->first();
 
-        if ($conversation->relationLoaded('messages') && $conversation->messages->isNotEmpty()) {
+        if ($conversation && $conversation->messages->isNotEmpty()) {
             foreach ($conversation->messages as $msg) {
                 $isSellerSender = $sellerUserId && (int) $msg->sender_id === (int) $sellerUserId;
                 $rows[] = [
